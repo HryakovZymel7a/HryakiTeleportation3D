@@ -573,9 +573,10 @@ class SoundEngine {
   constructor() {
     this.ctx = null;
     this.enabled = true;
-    this.ambientGain = null;
     this.ambientNodes = [];
+    this.staticGain = null;
     this.engineOsc = null;
+    this.engineOsc2 = null;
     this.engineGain = null;
   }
   init() {
@@ -716,27 +717,41 @@ class SoundEngine {
     osc.start(t);
     osc.stop(t + 0.22);
   }
-  playSirenPulse() {
+  playSirenPulse(proximityGain = 1.0) {
     if (!this.ctx || !this.enabled) return;
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     const filter = this.ctx.createBiquadFilter();
     osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(320, t);
-    osc.frequency.linearRampToValueAtTime(580, t + 1.1);
-    osc.frequency.linearRampToValueAtTime(260, t + 2.4);
+    osc2.type = 'triangle';
+    osc.frequency.setValueAtTime(300, t);
+    osc.frequency.linearRampToValueAtTime(610, t + 1.15);
+    osc.frequency.linearRampToValueAtTime(250, t + 2.5);
+    osc2.frequency.setValueAtTime(306, t);
+    osc2.frequency.linearRampToValueAtTime(618, t + 1.15);
+    osc2.frequency.linearRampToValueAtTime(254, t + 2.5);
     filter.type = 'bandpass';
-    filter.frequency.value = 620;
-    filter.Q.value = 3.0;
+    filter.frequency.value = 640;
+    filter.Q.value = 2.8;
+    const vol = Math.min(0.16, 0.045 + proximityGain * 0.11);
     gain.gain.setValueAtTime(0.001, t);
-    gain.gain.linearRampToValueAtTime(0.07, t + 0.5);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 2.5);
+    gain.gain.linearRampToValueAtTime(vol, t + 0.45);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 2.6);
     osc.connect(filter);
+    osc2.connect(filter);
     filter.connect(gain);
     gain.connect(this.ctx.destination);
     osc.start(t);
-    osc.stop(t + 2.6);
+    osc2.start(t);
+    osc.stop(t + 2.65);
+    osc2.stop(t + 2.65);
+  }
+  updateSirenStatic(proximityRatio) {
+    if (!this.ctx || !this.enabled || !this.staticGain) return;
+    const target = 0.02 + Math.max(0, Math.min(1, proximityRatio)) * 0.095;
+    this.staticGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.12);
   }
   stopAmbient() {
     for (const n of this.ambientNodes) {
@@ -744,12 +759,12 @@ class SoundEngine {
       try { n.disconnect(); } catch (e) {}
     }
     this.ambientNodes = [];
+    this.staticGain = null;
   }
   setWorldAmbient(worldId) {
     this.stopAmbient();
     if (!this.ctx || !this.enabled) return;
     if (worldId === 'forest1989' || worldId === 'winter' || worldId === 'desert') {
-      // Procedural white-noise buffer for radio static or wind
       const bufferSize = this.ctx.sampleRate * 2;
       const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
       const data = buffer.getChannelData(0);
@@ -761,9 +776,10 @@ class SoundEngine {
       const gain = this.ctx.createGain();
       if (worldId === 'forest1989') {
         filter.type = 'bandpass';
-        filter.frequency.value = 1400;
-        filter.Q.value = 1.5;
-        gain.gain.value = 0.028;
+        filter.frequency.value = 1450;
+        filter.Q.value = 1.6;
+        gain.gain.value = 0.032;
+        this.staticGain = gain;
       } else if (worldId === 'winter') {
         filter.type = 'lowpass';
         filter.frequency.value = 480;
@@ -784,7 +800,7 @@ class SoundEngine {
 const sound = new SoundEngine();
 
 // ============================================================
-// 2. PROCEDURAL HIGH-RES TEXTURES & BLOB SHADOW TEXTURE
+// 2. PROCEDURAL HIGH-RES SEAMLESS GRAINY TEXTURES (No striping!)
 // ============================================================
 function createNoiseTexture(baseHex, accentHex, mode = 'noise', size = 256, repeatX = 1, repeatY = 1) {
   const canvas = document.createElement('canvas');
@@ -794,63 +810,75 @@ function createNoiseTexture(baseHex, accentHex, mode = 'noise', size = 256, repe
   ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, size, size);
 
+  const fillWrapped = (x, y, w, h) => {
+    ctx.fillRect(x, y, w, h);
+    if (x + w > size) ctx.fillRect(x - size, y, w, h);
+    if (y + h > size) ctx.fillRect(x, y - size, w, h);
+    if (x + w > size && y + h > size) ctx.fillRect(x - size, y - size, w, h);
+  };
+
   if (mode === 'grass') {
-    for (let i = 0; i < 4200; i++) {
+    for (let i = 0; i < 6500; i++) {
       const x = Math.random() * size;
       const y = Math.random() * size;
-      ctx.fillStyle = Math.random() > 0.5 ? accentHex : 'rgba(20,50,15,0.28)';
-      ctx.fillRect(x, y, 2, 4 + Math.random() * 4);
+      const r = Math.random();
+      if (r < 0.38) ctx.fillStyle = accentHex;
+      else if (r < 0.72) ctx.fillStyle = 'rgba(38, 68, 24, 0.34)';
+      else ctx.fillStyle = 'rgba(135, 175, 78, 0.22)';
+      fillWrapped(x, y, 2 + Math.random() * 2, 2 + Math.random() * 2);
+    }
+    for (let i = 0; i < 900; i++) {
+      ctx.fillStyle = 'rgba(28, 52, 18, 0.35)';
+      fillWrapped(Math.random() * size, Math.random() * size, 1.5, 3);
     }
   } else if (mode === 'dirt') {
-    for (let i = 0; i < 3500; i++) {
+    for (let i = 0; i < 5200; i++) {
       const x = Math.random() * size;
       const y = Math.random() * size;
-      const r = 1 + Math.random() * 3;
-      ctx.fillStyle = Math.random() > 0.45 ? accentHex : 'rgba(40,28,18,0.28)';
-      ctx.fillRect(x, y, r, r);
+      const r = 1.5 + Math.random() * 2.5;
+      ctx.fillStyle = Math.random() > 0.45 ? accentHex : 'rgba(42, 28, 16, 0.3)';
+      fillWrapped(x, y, r, r);
     }
   } else if (mode === 'wood') {
     for (let y = 0; y < size; y += 32) {
       ctx.fillStyle = 'rgba(0,0,0,0.24)';
       ctx.fillRect(0, y, size, 2);
-      for (let k = 0; k < 40; k++) {
+      for (let k = 0; k < 45; k++) {
         ctx.fillStyle = k % 2 === 0 ? accentHex : 'rgba(255,255,255,0.06)';
         ctx.fillRect(0, y + 2 + Math.random() * 28, size, 1.5);
       }
     }
   } else if (mode === 'birch') {
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 95; i++) {
       ctx.fillStyle = '#222222';
-      ctx.fillRect(Math.random() * size, Math.random() * size, 12 + Math.random() * 34, 2 + Math.random() * 4);
+      fillWrapped(Math.random() * size, Math.random() * size, 12 + Math.random() * 34, 2 + Math.random() * 4);
     }
   } else if (mode === 'rust') {
-    for (let i = 0; i < 1600; i++) {
+    for (let i = 0; i < 2400; i++) {
       ctx.fillStyle = Math.random() > 0.5 ? accentHex : 'rgba(45,25,15,0.35)';
-      ctx.beginPath();
-      ctx.arc(Math.random() * size, Math.random() * size, 2 + Math.random() * 8, 0, Math.PI * 2);
-      ctx.fill();
+      fillWrapped(Math.random() * size, Math.random() * size, 2 + Math.random() * 6, 2 + Math.random() * 6);
     }
   } else if (mode === 'concrete') {
-    for (let i = 0; i < 2800; i++) {
-      ctx.fillStyle = Math.random() > 0.5 ? accentHex : 'rgba(0,0,0,0.12)';
-      ctx.fillRect(Math.random() * size, Math.random() * size, 3, 3);
+    for (let i = 0; i < 6500; i++) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+      const r = Math.random();
+      if (r < 0.4) ctx.fillStyle = accentHex;
+      else if (r < 0.8) ctx.fillStyle = 'rgba(45, 50, 56, 0.22)';
+      else ctx.fillStyle = 'rgba(225, 232, 240, 0.16)';
+      fillWrapped(x, y, 2, 2);
     }
-    ctx.strokeStyle = 'rgba(30,35,40,0.45)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(2, 2, size - 4, size - 4);
-    ctx.beginPath();
-    ctx.moveTo(0, size / 2);
-    ctx.lineTo(size, size / 2);
-    ctx.stroke();
+    ctx.fillStyle = 'rgba(45, 50, 56, 0.25)';
+    ctx.fillRect(0, 0, size, 2);
+    ctx.fillRect(0, 0, 2, size);
   } else if (mode === 'pigskin') {
-    for (let i = 0; i < 2600; i++) {
-      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(130,68,58,0.22)' : 'rgba(255,220,210,0.22)';
-      ctx.fillRect(Math.random() * size, Math.random() * size, 2, 2);
+    for (let i = 0; i < 3600; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(165, 92, 78, 0.18)' : 'rgba(255, 232, 224, 0.24)';
+      fillWrapped(Math.random() * size, Math.random() * size, 2, 2);
     }
-    // Fine bristles
-    ctx.strokeStyle = 'rgba(95,60,48,0.25)';
+    ctx.strokeStyle = 'rgba(135, 82, 68, 0.22)';
     ctx.lineWidth = 1;
-    for (let i = 0; i < 450; i++) {
+    for (let i = 0; i < 520; i++) {
       const x = Math.random() * size;
       const y = Math.random() * size;
       ctx.beginPath();
@@ -859,38 +887,39 @@ function createNoiseTexture(baseHex, accentHex, mode = 'noise', size = 256, repe
       ctx.stroke();
     }
   } else if (mode === 'snow') {
-    for (let i = 0; i < 2200; i++) {
+    for (let i = 0; i < 4200; i++) {
       ctx.fillStyle = Math.random() > 0.5 ? 'rgba(200,225,255,0.35)' : 'rgba(255,255,255,0.5)';
-      ctx.fillRect(Math.random() * size, Math.random() * size, 3, 3);
+      fillWrapped(Math.random() * size, Math.random() * size, 2.5, 2.5);
     }
   } else if (mode === 'sand') {
-    for (let y = 0; y < size; y += 6) {
-      ctx.fillStyle = y % 12 === 0 ? accentHex : 'rgba(255,235,190,0.15)';
-      ctx.fillRect(0, y, size, 3);
-    }
-    for (let i = 0; i < 1800; i++) {
-      ctx.fillStyle = 'rgba(130,85,35,0.2)';
-      ctx.fillRect(Math.random() * size, Math.random() * size, 2, 2);
+    for (let i = 0; i < 7000; i++) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+      const r = Math.random();
+      if (r < 0.36) ctx.fillStyle = accentHex;
+      else if (r < 0.72) ctx.fillStyle = 'rgba(155, 102, 46, 0.26)';
+      else ctx.fillStyle = 'rgba(255, 236, 194, 0.24)';
+      fillWrapped(x, y, 2, 2);
     }
   } else if (mode === 'moon') {
-    for (let i = 0; i < 2600; i++) {
+    for (let i = 0; i < 5000; i++) {
       ctx.fillStyle = Math.random() > 0.5 ? 'rgba(220,225,235,0.2)' : 'rgba(30,34,42,0.25)';
-      ctx.fillRect(Math.random() * size, Math.random() * size, 3, 3);
+      fillWrapped(Math.random() * size, Math.random() * size, 2.5, 2.5);
     }
-    for (let c = 0; c < 18; c++) {
-      const cx = Math.random() * size;
-      const cy = Math.random() * size;
-      const r = 6 + Math.random() * 16;
-      ctx.strokeStyle = 'rgba(40,44,52,0.4)';
+    for (let c = 0; c < 14; c++) {
+      const cx = 24 + Math.random() * (size - 48);
+      const cy = 24 + Math.random() * (size - 48);
+      const r = 5 + Math.random() * 12;
+      ctx.strokeStyle = 'rgba(40,44,52,0.35)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.stroke();
     }
   } else {
-    for (let i = 0; i < 2200; i++) {
+    for (let i = 0; i < 3200; i++) {
       ctx.fillStyle = accentHex;
-      ctx.fillRect(Math.random() * size, Math.random() * size, 3, 3);
+      fillWrapped(Math.random() * size, Math.random() * size, 2.5, 2.5);
     }
   }
 
@@ -913,23 +942,22 @@ function createBlobShadowTexture() {
   grad.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 128, 128);
-  const tex = new THREE.CanvasTexture(c);
-  return tex;
+  return new THREE.CanvasTexture(c);
 }
 
 const TEX = {
-  grass: createNoiseTexture('#4b7333', '#5c8a3c', 'grass', 256, 36, 36),
-  dirt: createNoiseTexture('#7c6043', '#634a31', 'dirt', 256, 2, 24),
+  grass: createNoiseTexture('#4f7936', '#639441', 'grass', 256, 60, 60),
+  dirt: createNoiseTexture('#7c6043', '#634a31', 'dirt', 256, 3, 45),
   wood: createNoiseTexture('#7a5333', '#5c3c22', 'wood', 256, 2, 2),
   log: createNoiseTexture('#6b472b', '#4d3019', 'wood', 256, 3, 1),
   plank: createNoiseTexture('#9a734a', '#785633', 'wood', 256, 2, 2),
   birch: createNoiseTexture('#e8e4dc', '#222222', 'birch', 256, 1, 2),
   rust: createNoiseTexture('#6e4835', '#96542b', 'rust', 256, 2, 2),
-  concrete: createNoiseTexture('#7b8085', '#91969c', 'concrete', 256, 24, 24),
-  snow: createNoiseTexture('#e5eef7', '#cbdcf0', 'snow', 256, 28, 28),
-  sand: createNoiseTexture('#d6a365', '#c28c4e', 'sand', 256, 28, 28),
-  moon: createNoiseTexture('#6c7078', '#838891', 'moon', 256, 28, 28),
-  pigSkin: createNoiseTexture('#e8a898', '#c47b6c', 'pigskin', 256, 2, 2),
+  concrete: createNoiseTexture('#82878d', '#969ca3', 'concrete', 256, 60, 60),
+  snow: createNoiseTexture('#e5eef7', '#cbdcf0', 'snow', 256, 60, 60),
+  sand: createNoiseTexture('#d8a566', '#c68f4e', 'sand', 256, 60, 60),
+  moon: createNoiseTexture('#6c7078', '#838891', 'moon', 256, 60, 60),
+  pigSkin: createNoiseTexture('#f2b5a7', '#d88e7e', 'pigskin', 256, 2, 2),
   blobShadow: createBlobShadowTexture(),
 };
 
@@ -953,18 +981,18 @@ const MAT = {
   windowDay: new THREE.MeshLambertMaterial({ color: 0x4c6b82 }),
   windowNight: new THREE.MeshBasicMaterial({ color: 0xffc864 }),
   pigPlayer: new THREE.MeshStandardMaterial({
-    color: 0xe8a898,
+    color: 0xf2b5a7,
     map: TEX.pigSkin,
-    roughness: 0.78,
+    roughness: 0.72,
     metalness: 0.05
   }),
   pigBuddy: new THREE.MeshStandardMaterial({
-    color: 0xcf8c7a,
+    color: 0xd99684,
     map: TEX.pigSkin,
-    roughness: 0.8,
+    roughness: 0.74,
     metalness: 0.05
   }),
-  hay: new THREE.MeshLambertMaterial({ color: 0xd4a948 }),
+  hay: new THREE.MeshLambertMaterial({ color: 0xd9ae4c }),
 };
 
 function makeBlobShadow(w, d) {
@@ -983,7 +1011,7 @@ const renderer = new THREE.WebGLRenderer({
   antialias: false,
   powerPreference: 'high-performance'
 });
-renderer.shadowMap.enabled = false; // Strictly disabled for 60 FPS mobile
+renderer.shadowMap.enabled = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1019,44 +1047,50 @@ sunLight.position.set(45, 65, 35);
 scene.add(sunLight);
 
 // Boar headlamp/flashlight for night & dark worlds
-const playerFlashlight = new THREE.SpotLight(0xfff1c9, 0, 26, Math.PI / 4.5, 0.5, 1.2);
+const playerFlashlight = new THREE.SpotLight(0xfff4d4, 0, 42, Math.PI / 3.6, 0.45, 1.0);
 scene.add(playerFlashlight);
 scene.add(playerFlashlight.target);
 
 // ============================================================
-// 4. CANNON-ES PHYSICS WORLD
+// 4. CANNON-ES PHYSICS WORLD (Zero-Friction Boar Material!)
 // ============================================================
 const physWorld = new CANNON.World();
 physWorld.gravity.set(0, -20, 0);
 physWorld.allowSleep = true;
 physWorld.broadphase = new CANNON.SAPBroadphase(physWorld);
 
-const defaultMat = new CANNON.Material('default');
-const slipperyMat = new CANNON.Material('slippery');
-const contactDefault = new CANNON.ContactMaterial(defaultMat, defaultMat, {
-  friction: 0.35,
-  restitution: 0.05
-});
-const contactSlip = new CANNON.ContactMaterial(defaultMat, slipperyMat, {
-  friction: 0.02,
+const groundMat = new CANNON.Material('ground');
+const boarMat = new CANNON.Material('boar');
+const propMat = new CANNON.Material('prop');
+
+const boarGroundContact = new CANNON.ContactMaterial(boarMat, groundMat, {
+  friction: 0.0,
   restitution: 0.0
 });
-physWorld.addContactMaterial(contactDefault);
-physWorld.addContactMaterial(contactSlip);
-physWorld.defaultContactMaterial = contactDefault;
+const boarPropContact = new CANNON.ContactMaterial(boarMat, propMat, {
+  friction: 0.05,
+  restitution: 0.05
+});
+const propGroundContact = new CANNON.ContactMaterial(propMat, groundMat, {
+  friction: 0.42,
+  restitution: 0.08
+});
 
-// Ground plane (always present)
+physWorld.addContactMaterial(boarGroundContact);
+physWorld.addContactMaterial(boarPropContact);
+physWorld.addContactMaterial(propGroundContact);
+physWorld.defaultContactMaterial = propGroundContact;
+
 const groundBody = new CANNON.Body({
   mass: 0,
   shape: new CANNON.Plane(),
-  material: defaultMat
+  material: groundMat
 });
 groundBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
 physWorld.addBody(groundBody);
 
-// Track dynamic/world bodies for clean switching
 let worldBodies = [];
-let worldDynamicPairs = []; // { mesh, body, shadow }
+let worldDynamicPairs = [];
 let worldGroup = new THREE.Group();
 scene.add(worldGroup);
 
@@ -1065,7 +1099,7 @@ function addStaticBox(x, y, z, sx, sy, sz, rotY = 0) {
     mass: 0,
     shape: new CANNON.Box(new CANNON.Vec3(sx / 2, sy / 2, sz / 2)),
     position: new CANNON.Vec3(x, y, z),
-    material: defaultMat
+    material: groundMat
   });
   if (rotY) b.quaternion.setFromEuler(0, rotY, 0);
   physWorld.addBody(b);
@@ -1078,7 +1112,7 @@ function addStaticCylinder(x, y, z, r, h) {
     mass: 0,
     shape: new CANNON.Cylinder(r, r, h, 8),
     position: new CANNON.Vec3(x, y, z),
-    material: defaultMat
+    material: groundMat
   });
   physWorld.addBody(b);
   worldBodies.push(b);
@@ -1097,7 +1131,7 @@ function clearWorldPhysics() {
 }
 
 // ============================================================
-// 5. BOAR CHARACTER BUILDER (./models/boar.glb + Procedural Fallback)
+// 5. BOAR CHARACTER BUILDER (./models/boar.glb + Vertex Color Strip)
 // ============================================================
 let loadedBoarTemplate = null;
 
@@ -1109,20 +1143,17 @@ function createProceduralBoarMesh(isBuddy = false) {
   const skinMat = isBuddy ? MAT.pigBuddy : MAT.pigPlayer;
   const darkMat = new THREE.MeshLambertMaterial({ color: 0x2a1f1d });
   const tuskMat = new THREE.MeshLambertMaterial({ color: 0xf4ecd8 });
-  const snoutMat = new THREE.MeshStandardMaterial({ color: isBuddy ? 0xd98f82 : 0xf2a99c, roughness: 0.65 });
+  const snoutMat = new THREE.MeshStandardMaterial({ color: isBuddy ? 0xe09c8a : 0xf6b8a8, roughness: 0.65 });
 
-  // Torso
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 0.72, 6, 12), skinMat);
   torso.rotation.x = Math.PI / 2;
   torso.position.set(0, 0.66, 0);
   bodyPivot.add(torso);
 
-  // Bristle crest on back
   const crest = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.75), darkMat);
   crest.position.set(0, 1.12, -0.02);
   bodyPivot.add(crest);
 
-  // Head group (for head turning & squint)
   const headGroup = new THREE.Group();
   headGroup.position.set(0, 0.78, 0.58);
   bodyPivot.add(headGroup);
@@ -1131,13 +1162,11 @@ function createProceduralBoarMesh(isBuddy = false) {
   head.scale.set(0.95, 0.92, 1.12);
   headGroup.add(head);
 
-  // Snout
   const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 0.28, 10), snoutMat);
   snout.rotation.x = Math.PI / 2;
   snout.position.set(0, -0.05, 0.36);
   headGroup.add(snout);
 
-  // Nostrils
   const nostrilGeo = new THREE.SphereGeometry(0.035, 6, 6);
   const nL = new THREE.Mesh(nostrilGeo, darkMat);
   nL.position.set(-0.055, -0.05, 0.5);
@@ -1145,7 +1174,6 @@ function createProceduralBoarMesh(isBuddy = false) {
   nR.position.set(0.055, -0.05, 0.5);
   headGroup.add(nL, nR);
 
-  // Tusks
   const tuskGeo = new THREE.ConeGeometry(0.035, 0.18, 6);
   const tL = new THREE.Mesh(tuskGeo, tuskMat);
   tL.position.set(-0.16, -0.1, 0.32);
@@ -1155,7 +1183,6 @@ function createProceduralBoarMesh(isBuddy = false) {
   tR.rotation.set(0.4, 0, -0.55);
   headGroup.add(tL, tR);
 
-  // Eyes (can squint)
   const eyeGeo = new THREE.SphereGeometry(0.048, 8, 8);
   const eyeL = new THREE.Mesh(eyeGeo, darkMat);
   eyeL.position.set(-0.17, 0.1, 0.25);
@@ -1163,7 +1190,6 @@ function createProceduralBoarMesh(isBuddy = false) {
   eyeR.position.set(0.17, 0.1, 0.25);
   headGroup.add(eyeL, eyeR);
 
-  // Ears
   const earGeo = new THREE.ConeGeometry(0.11, 0.26, 5);
   const earL = new THREE.Mesh(earGeo, skinMat);
   earL.position.set(-0.22, 0.28, 0.02);
@@ -1173,23 +1199,21 @@ function createProceduralBoarMesh(isBuddy = false) {
   earR.rotation.set(0.25, 0, -0.45);
   headGroup.add(earL, earR);
 
-  // Buddy red collar + brass tag
   if (isBuddy) {
     const collar = new THREE.Mesh(
-      new THREE.TorusGeometry(0.36, 0.045, 6, 14),
-      new THREE.MeshLambertMaterial({ color: 0xc92a2a })
+      new THREE.TorusGeometry(0.36, 0.05, 6, 14),
+      new THREE.MeshBasicMaterial({ color: 0xef233c })
     );
     collar.position.set(0, 0.72, 0.42);
     bodyPivot.add(collar);
     const tag = new THREE.Mesh(
-      new THREE.SphereGeometry(0.06, 6, 6),
+      new THREE.SphereGeometry(0.065, 6, 6),
       new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.6, roughness: 0.3 })
     );
     tag.position.set(0, 0.38, 0.48);
     bodyPivot.add(tag);
   }
 
-  // Legs
   const legs = [];
   const legPos = [
     [-0.24, 0.32, 0.36],
@@ -1211,7 +1235,6 @@ function createProceduralBoarMesh(isBuddy = false) {
     legs.push(pivot);
   }
 
-  // Curly tail
   const tail = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.024, 5, 10, Math.PI * 1.5), skinMat);
   tail.position.set(0, 0.82, -0.64);
   tail.rotation.y = Math.PI / 2;
@@ -1220,15 +1243,16 @@ function createProceduralBoarMesh(isBuddy = false) {
   return { root, bodyPivot, headGroup, eyeL, eyeR, legs, isGLB: false };
 }
 
-function applyBoarMaterialIfUntextured(gltfScene, isBuddy) {
-  const mat = isBuddy ? MAT.pigBuddy : MAT.pigPlayer;
+function fixLoadedBoarMeshes(gltfScene, isBuddy) {
+  const skinMat = isBuddy ? MAT.pigBuddy : MAT.pigPlayer;
   gltfScene.traverse((obj) => {
     if (obj.isMesh) {
-      const m = obj.material;
-      const isWhiteOrUntextured = !m || (!m.map && (!m.color || (m.color.r > 0.88 && m.color.g > 0.88 && m.color.b > 0.88)));
-      if (isWhiteOrUntextured) {
-        obj.material = mat;
+      if (obj.geometry && obj.geometry.attributes && obj.geometry.attributes.color) {
+        obj.geometry.deleteAttribute('color');
       }
+      obj.material = skinMat;
+      obj.castShadow = false;
+      obj.receiveShadow = false;
     }
   });
 }
@@ -1241,12 +1265,12 @@ function createBoarActor(isBuddy = false) {
 
   const body = new CANNON.Body({
     mass: isBuddy ? 45 : 55,
-    shape: new CANNON.Sphere(0.58),
-    position: new CANNON.Vec3(isBuddy ? 2.5 : 0, 1.0, isBuddy ? 11 : 10),
-    linearDamping: 0.35,
-    angularDamping: 0.99,
+    shape: new CANNON.Sphere(0.55),
+    position: new CANNON.Vec3(isBuddy ? 2.5 : 0, 0.65, isBuddy ? 11 : 10),
+    linearDamping: 0.05,
+    angularDamping: 1.0,
     fixedRotation: true,
-    material: defaultMat
+    material: boarMat
   });
   body.allowSleep = false;
   physWorld.addBody(body);
@@ -1269,7 +1293,6 @@ function createBoarActor(isBuddy = false) {
 const player = createBoarActor(false);
 const buddy = createBoarActor(true);
 
-// Attempt to load ./models/boar.glb asynchronously
 const gltfLoader = new GLTFLoader();
 gltfLoader.load(
   './models/boar.glb',
@@ -1277,8 +1300,8 @@ gltfLoader.load(
     loadedBoarTemplate = gltf.scene;
     [player, buddy].forEach((actor) => {
       const clone = loadedBoarTemplate.clone(true);
-      applyBoarMaterialIfUntextured(clone, actor.isBuddy);
-      // Normalize scale to ~1.2m length
+      fixLoadedBoarMeshes(clone, actor.isBuddy);
+
       const box = new THREE.Box3().setFromObject(clone);
       const sz = new THREE.Vector3();
       box.getSize(sz);
@@ -1296,19 +1319,17 @@ gltfLoader.load(
 
       if (actor.isBuddy) {
         const collar = new THREE.Mesh(
-          new THREE.TorusGeometry(0.32, 0.04, 6, 12),
-          new THREE.MeshLambertMaterial({ color: 0xc92a2a })
+          new THREE.TorusGeometry(0.33, 0.048, 8, 16),
+          new THREE.MeshBasicMaterial({ color: 0xef233c })
         );
-        collar.position.set(0, 0.65, 0.35);
+        collar.position.set(0, 0.62, 0.36);
         actor.visual.bodyPivot.add(collar);
       }
     });
     showToast('Модель boar.glb загружена');
   },
   undefined,
-  () => {
-    // Silent fallback: procedural realistic boar already active
-  }
+  () => {}
 );
 
 function animateBoar(actor, dt, moveSpeed, steerDelta) {
@@ -1320,19 +1341,17 @@ function animateBoar(actor, dt, moveSpeed, steerDelta) {
     return;
   }
   actor.shadow.visible = true;
-  v.root.position.set(actor.body.position.x, actor.body.position.y - 0.56, actor.body.position.z);
+  v.root.position.set(actor.body.position.x, actor.body.position.y - 0.54, actor.body.position.z);
   v.root.rotation.y = actor.yaw;
 
-  // Shadow follows ground
   actor.shadow.position.set(actor.body.position.x, 0.04, actor.body.position.z);
-  const h = Math.max(0, actor.body.position.y - 0.58);
+  const h = Math.max(0, actor.body.position.y - 0.55);
   const shScale = Math.max(0.45, 1 - h * 0.14);
   actor.shadow.scale.set(shScale, shScale, 1);
 
-  // Walking waddle
-  if (moveSpeed > 0.25 && actor.onGround) {
-    actor.walkPhase += dt * (4.5 + moveSpeed * 1.15);
-    v.bodyPivot.position.y = Math.abs(Math.sin(actor.walkPhase)) * 0.09 - actor.crouchAmt * 0.18;
+  if (moveSpeed > 0.35 && actor.onGround) {
+    actor.walkPhase += dt * (5.2 + moveSpeed * 1.15);
+    v.bodyPivot.position.y = Math.abs(Math.sin(actor.walkPhase)) * 0.085 - actor.crouchAmt * 0.18;
     v.bodyPivot.rotation.z = Math.sin(actor.walkPhase) * 0.075;
     v.bodyPivot.rotation.x = 0.04;
     if (v.legs.length === 4) {
@@ -1353,7 +1372,6 @@ function animateBoar(actor, dt, moveSpeed, steerDelta) {
 
   actor.crouchAmt = Math.max(0, actor.crouchAmt - dt * 4.5);
 
-  // Head turn & squint
   if (v.headGroup) {
     const targetHeadY = THREE.MathUtils.clamp(steerDelta * 1.4, -0.45, 0.45);
     v.headGroup.rotation.y = THREE.MathUtils.lerp(v.headGroup.rotation.y, targetHeadY, dt * 7);
@@ -1373,7 +1391,7 @@ function animateBoar(actor, dt, moveSpeed, steerDelta) {
 }
 
 // ============================================================
-// 6. INSTANCED MESH HELPER (Ultra-Low Draw Calls)
+// 6. INSTANCED MESH HELPER
 // ============================================================
 function createInstancedProp(geometry, material, transforms) {
   if (!transforms.length) return null;
@@ -1402,9 +1420,9 @@ let returnPortalReady = false;
 let returnPortalGroup = null;
 let returnPortalPos = new THREE.Vector3();
 
-// Village-specific references
 let villageWindows = [];
 let firefliesPoints = null;
+let chimneySmokePoints = null;
 let houseDoorPivot = null;
 let houseDoorOpen = false;
 let houseDoorCollider = null;
@@ -1415,12 +1433,10 @@ let teleporterParticles = null;
 let tvScreenMesh = null;
 let riverMesh = null;
 
-// Tractor references
 let tractor = null;
 let isDriving = false;
 let tractorLightsOn = false;
 
-// Anomaly-specific references
 let sirenHeadGroup = null;
 let sirenHeadTimer = 0;
 let snowParticles = null;
@@ -1428,7 +1444,7 @@ let mirageDisc = null;
 let radioTowerLight = null;
 
 // ============================================================
-// 8. BUILD TRACTOR (Drivable in Village)
+// 8. BUILD TRACTOR
 // ============================================================
 function buildTractor(x, z) {
   const group = new THREE.Group();
@@ -1437,25 +1453,35 @@ function buildTractor(x, z) {
   const tireMat = new THREE.MeshLambertMaterial({ color: 0x1a1c1e });
   const rimMat = new THREE.MeshLambertMaterial({ color: 0xd9d9d9 });
 
-  // Chassis & engine hood
   const hood = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.0, 2.3), blueMat);
   hood.position.set(0, 1.32, 0.7);
   group.add(hood);
 
-  // Grille
   const grille = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.72, 0.12), darkMetal);
   grille.position.set(0, 1.32, 1.86);
   group.add(grille);
 
-  // Exhaust pipe
   const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.08, 1.25, 7), MAT.rust);
   exhaust.position.set(0.55, 2.15, 1.15);
   group.add(exhaust);
 
-  // Open Cab Frame & Roof
-  const cabFloor = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.22, 1.5), darkMetal);
+  const cabFloor = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.22, 1.55), darkMetal);
   cabFloor.position.set(0, 0.92, -0.8);
   group.add(cabFloor);
+
+  const seatBench = new THREE.Mesh(
+    new THREE.BoxGeometry(1.42, 0.22, 0.65),
+    new THREE.MeshLambertMaterial({ color: 0x3b2f2a })
+  );
+  seatBench.position.set(0, 1.12, -0.95);
+  group.add(seatBench);
+
+  const seatBack = new THREE.Mesh(
+    new THREE.BoxGeometry(1.42, 0.55, 0.16),
+    new THREE.MeshLambertMaterial({ color: 0x3b2f2a })
+  );
+  seatBack.position.set(0, 1.45, -1.25);
+  group.add(seatBack);
 
   const postGeo = new THREE.BoxGeometry(0.09, 1.5, 0.09);
   for (const [px, pz] of [[-0.72, -0.15], [0.72, -0.15], [-0.72, -1.42], [0.72, -1.42]]) {
@@ -1467,13 +1493,11 @@ function buildTractor(x, z) {
   roof.position.set(0, 2.5, -0.78);
   group.add(roof);
 
-  // Steering wheel
   const steer = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.035, 6, 12), darkMetal);
-  steer.position.set(-0.32, 1.58, -0.25);
+  steer.position.set(-0.34, 1.58, -0.25);
   steer.rotation.x = 0.65;
   group.add(steer);
 
-  // Wheels
   const wheels = [];
   const rearGeo = new THREE.CylinderGeometry(0.78, 0.78, 0.44, 14);
   rearGeo.rotateZ(Math.PI / 2);
@@ -1497,7 +1521,6 @@ function buildTractor(x, z) {
     wheels.push(w);
   }
 
-  // Headlight bulbs & Spotlight
   const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff5c2 });
   const bulbL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), bulbMat);
   bulbL.position.set(-0.46, 1.4, 1.9);
@@ -1517,13 +1540,13 @@ function buildTractor(x, z) {
   worldGroup.add(shadow);
 
   const body = new CANNON.Body({
-    mass: 480,
+    mass: 650,
     shape: new CANNON.Box(new CANNON.Vec3(1.15, 0.9, 1.85)),
     position: new CANNON.Vec3(x, 1.0, z),
-    linearDamping: 0.45,
+    linearDamping: 0.35,
     angularDamping: 0.85,
     fixedRotation: true,
-    material: defaultMat
+    material: propMat
   });
   body.allowSleep = false;
   physWorld.addBody(body);
@@ -1544,6 +1567,35 @@ function buildTractor(x, z) {
 // ============================================================
 // 9. BUILD HUB WORLD: RUSSIAN VILLAGE
 // ============================================================
+function addCarvedWindowFrame(parent, wx, wy, wz, ry) {
+  const frameGroup = new THREE.Group();
+  frameGroup.position.set(wx, wy, wz);
+  frameGroup.rotation.y = ry;
+
+  const whiteTrim = new THREE.MeshLambertMaterial({ color: 0xf1f5f9 });
+  const blueTrim = new THREE.MeshLambertMaterial({ color: 0x3b82f6 });
+
+  const topCrown = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.22, 0.08), whiteTrim);
+  topCrown.position.set(0, 0.72, 0.02);
+  const topPeak = new THREE.Mesh(new THREE.ConeGeometry(0.85, 0.34, 3), blueTrim);
+  topPeak.position.set(0, 0.94, 0.02);
+  topPeak.scale.set(1.0, 1.0, 0.1);
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 0.12), whiteTrim);
+  sill.position.set(0, -0.68, 0.03);
+  const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.32, 0.07), whiteTrim);
+  sideL.position.set(-0.62, 0.02, 0.02);
+  const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.32, 0.07), whiteTrim);
+  sideR.position.set(0.62, 0.02, 0.02);
+
+  const barV = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.16, 0.04), whiteTrim);
+  barV.position.z = 0.03;
+  const barH = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.05, 0.04), whiteTrim);
+  barH.position.set(0, 0.12, 0.03);
+
+  frameGroup.add(topCrown, topPeak, sill, sideL, sideR, barV, barH);
+  parent.add(frameGroup);
+}
+
 function buildNeighborIzba(x, z, rotY) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
@@ -1562,21 +1614,15 @@ function buildNeighborIzba(x, z, rotY) {
   chimney.position.set(1.2, 5.2, 0.4);
   g.add(chimney);
 
-  // Windows
-  const winGeo = new THREE.PlaneGeometry(1.05, 1.15);
-  const frameMat = new THREE.MeshLambertMaterial({ color: 0xe6eef5 });
+  const winGeo = new THREE.PlaneGeometry(1.08, 1.18);
   for (const [wx, wy, wz, ry] of [
     [-1.7, 2.0, 2.82, 0], [1.7, 2.0, 2.82, 0],
     [-1.7, 2.0, -2.82, Math.PI], [1.7, 2.0, -2.82, Math.PI],
     [3.42, 2.0, 0, Math.PI / 2], [-3.42, 2.0, 0, -Math.PI / 2]
   ]) {
-    const frame = new THREE.Mesh(new THREE.PlaneGeometry(1.26, 1.36), frameMat);
-    frame.position.set(wx, wy, wz);
-    frame.rotation.y = ry;
-    g.add(frame);
-
+    addCarvedWindowFrame(g, wx, wy, wz, ry);
     const pane = new THREE.Mesh(winGeo, MAT.windowDay);
-    pane.position.set(wx + Math.sin(ry) * 0.02, wy, wz + Math.cos(ry) * 0.02);
+    pane.position.set(wx + Math.sin(ry) * 0.015, wy, wz + Math.cos(ry) * 0.015);
     pane.rotation.y = ry;
     g.add(pane);
     villageWindows.push(pane);
@@ -1591,22 +1637,18 @@ function buildNeighborIzba(x, z, rotY) {
 }
 
 function buildBoarsHouseAndBarn() {
-  // House at (0, 0, -8), facing +Z (door at z = -4.2)
   const hx = 0, hz = -8;
   const g = new THREE.Group();
   g.position.set(hx, 0, hz);
 
-  // Wooden floorboards
   const floor = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.25, 7.6), MAT.plank);
   floor.position.set(0, 0.12, 0);
   g.add(floor);
 
-  // Porch
   const porch = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.22, 2.2), MAT.plank);
   porch.position.set(0, 0.11, 4.8);
   g.add(porch);
 
-  // Walls (leave doorway open in front wall: x from -1.0 to 1.0)
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(8.4, 3.8, 0.35), MAT.log);
   backWall.position.set(0, 2.0, -3.7);
   g.add(backWall);
@@ -1615,7 +1657,6 @@ function buildBoarsHouseAndBarn() {
   leftWall.position.set(-4.05, 2.0, 0);
   g.add(leftWall);
 
-  // Right wall has open doorway into attached barn (z from -1.2 to +1.2)
   const rightWallA = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.8, 2.6), MAT.log);
   rightWallA.position.set(4.05, 2.0, -2.5);
   const rightWallB = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.8, 2.6), MAT.log);
@@ -1624,7 +1665,6 @@ function buildBoarsHouseAndBarn() {
   rightTop.position.set(4.05, 3.3, 0);
   g.add(rightWallA, rightWallB, rightTop);
 
-  // Front wall split around doorway
   const frontL = new THREE.Mesh(new THREE.BoxGeometry(3.1, 3.8, 0.35), MAT.log);
   frontL.position.set(-2.65, 2.0, 3.7);
   const frontR = new THREE.Mesh(new THREE.BoxGeometry(3.1, 3.8, 0.35), MAT.log);
@@ -1633,7 +1673,6 @@ function buildBoarsHouseAndBarn() {
   frontTop.position.set(0, 3.35, 3.7);
   g.add(frontL, frontR, frontTop);
 
-  // Hinged front door
   houseDoorPivot = new THREE.Group();
   houseDoorPivot.position.set(-1.05, 0.25, 3.7);
   const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(2.05, 2.55, 0.14), MAT.wood);
@@ -1646,24 +1685,39 @@ function buildBoarsHouseAndBarn() {
   houseDoorOpen = true;
   houseDoorPivot.rotation.y = -Math.PI * 0.58;
 
-  // Roof of main house
   const roofL = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.28, 5.2), new THREE.MeshLambertMaterial({ color: 0x623b27 }));
   roofL.position.set(0, 4.95, -2.0);
   roofL.rotation.x = -0.45;
   const roofR = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.28, 5.2), new THREE.MeshLambertMaterial({ color: 0x623b27 }));
   roofR.position.set(0, 4.95, 2.0);
   roofR.rotation.x = 0.45;
-  g.add(roofL, roofR);
+  const houseChimney = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.7, 0.75), new THREE.MeshLambertMaterial({ color: 0x9b4c38 }));
+  houseChimney.position.set(-2.6, 5.8, -2.1);
+  g.add(roofL, roofR, houseChimney);
 
-  // Front windows
+  const smCount = 28;
+  const smPos = new Float32Array(smCount * 3);
+  for (let i = 0; i < smCount; i++) {
+    smPos[i * 3] = -2.6 + (Math.random() - 0.5) * 0.4;
+    smPos[i * 3 + 1] = 6.7 + (i / smCount) * 7.5;
+    smPos[i * 3 + 2] = -2.1 + (Math.random() - 0.5) * 0.4;
+  }
+  const smGeo = new THREE.BufferGeometry();
+  smGeo.setAttribute('position', new THREE.BufferAttribute(smPos, 3));
+  chimneySmokePoints = new THREE.Points(
+    smGeo,
+    new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.65, transparent: true, opacity: 0.36 })
+  );
+  g.add(chimneySmokePoints);
+
   for (const wx of [-2.6, 2.6]) {
-    const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.15), MAT.windowDay);
-    pane.position.set(wx, 2.15, 3.9);
+    addCarvedWindowFrame(g, wx, 2.15, 3.9, 0);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), MAT.windowDay);
+    pane.position.set(wx, 2.15, 3.91);
     g.add(pane);
     villageWindows.push(pane);
   }
 
-  // INTERIOR: Russian Stove (Печка)
   const stoveMat = new THREE.MeshLambertMaterial({ color: 0xebe6dc });
   const stoveBase = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.2, 2.2), stoveMat);
   stoveBase.position.set(-2.6, 1.35, -2.2);
@@ -1675,7 +1729,6 @@ function buildBoarsHouseAndBarn() {
   ember.position.set(-2.6, 1.0, -1.08);
   g.add(ember);
 
-  // INTERIOR: Wooden Table & Benches
   const tableTop = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.14, 1.25), MAT.plank);
   tableTop.position.set(1.6, 1.05, -2.1);
   g.add(tableTop);
@@ -1688,7 +1741,6 @@ function buildBoarsHouseAndBarn() {
   bench1.position.set(1.6, 0.42, -1.15);
   g.add(bench1);
 
-  // INTERIOR: Old Soviet CRT TV on stand
   const tvStand = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.65, 0.75), MAT.wood);
   tvStand.position.set(-2.9, 0.52, 1.9);
   g.add(tvStand);
@@ -1700,7 +1752,6 @@ function buildBoarsHouseAndBarn() {
   tvScreenMesh.rotation.y = Math.PI / 2;
   g.add(tvScreenMesh);
 
-  // ATTACHED BARN (Сарай) on +X side: x from 4.2 to 11.2
   const barnFloor = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.22, 7.2), MAT.plank);
   barnFloor.position.set(7.7, 0.11, 0);
   g.add(barnFloor);
@@ -1718,7 +1769,6 @@ function buildBoarsHouseAndBarn() {
   barnRoof.rotation.z = -0.14;
   g.add(barnBack, barnRight, barnFrontL, barnFrontR, barnRoof);
 
-  // HOMEMADE TELEPORTER inside barn at local (7.8, 0.2, -0.4) -> world (7.8, 0.2, -8.4)
   const tpGroup = new THREE.Group();
   tpGroup.position.set(7.8, 0.22, -0.4);
   g.add(tpGroup);
@@ -1735,7 +1785,6 @@ function buildBoarsHouseAndBarn() {
   tpGroup.add(ring1, ring2);
   teleporterRings = [ring1, ring2];
 
-  // Copper coils & wires
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
     const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 1.6, 8), new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.6, roughness: 0.4 }));
@@ -1743,7 +1792,6 @@ function buildBoarsHouseAndBarn() {
     tpGroup.add(coil);
   }
 
-  // Pulsing energy portal
   teleporterPortalMesh = new THREE.Mesh(
     new THREE.CircleGeometry(1.32, 20),
     new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
@@ -1751,7 +1799,6 @@ function buildBoarsHouseAndBarn() {
   teleporterPortalMesh.position.y = 1.75;
   tpGroup.add(teleporterPortalMesh);
 
-  // Portal particles
   const pCount = 48;
   const pPos = new Float32Array(pCount * 3);
   for (let i = 0; i < pCount; i++) {
@@ -1769,7 +1816,6 @@ function buildBoarsHouseAndBarn() {
   );
   tpGroup.add(teleporterParticles);
 
-  // Activation lever (рубильник)
   const leverBox = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.9, 0.35), MAT.rust);
   leverBox.position.set(-2.15, 0.65, 1.4);
   tpGroup.add(leverBox);
@@ -1780,65 +1826,57 @@ function buildBoarsHouseAndBarn() {
 
   worldGroup.add(g);
 
-  // Physics colliders for house & barn walls (open doorways!)
-  addStaticBox(hx, 2, hz - 3.7, 8.4, 4, 0.4); // back
-  addStaticBox(hx - 4.05, 2, hz, 0.4, 4, 7.6); // left
-  addStaticBox(hx - 2.65, 2, hz + 3.7, 3.1, 4, 0.4); // front L
-  addStaticBox(hx + 2.65, 2, hz + 3.7, 3.1, 4, 0.4); // front R
-  addStaticBox(hx + 4.05, 2, hz - 2.5, 0.4, 4, 2.6); // right A
-  addStaticBox(hx + 4.05, 2, hz + 2.5, 0.4, 4, 2.6); // right B
-  // Barn walls
+  addStaticBox(hx, 2, hz - 3.7, 8.4, 4, 0.4);
+  addStaticBox(hx - 4.05, 2, hz, 0.4, 4, 7.6);
+  addStaticBox(hx - 2.65, 2, hz + 3.7, 3.1, 4, 0.4);
+  addStaticBox(hx + 2.65, 2, hz + 3.7, 3.1, 4, 0.4);
+  addStaticBox(hx + 4.05, 2, hz - 2.5, 0.4, 4, 2.6);
+  addStaticBox(hx + 4.05, 2, hz + 2.5, 0.4, 4, 2.6);
   addStaticBox(hx + 7.7, 2, hz - 3.5, 7.2, 4, 0.4);
   addStaticBox(hx + 11.2, 2, hz, 0.4, 4, 7.2);
   addStaticBox(hx + 5.2, 2, hz + 3.5, 2.2, 4, 0.4);
   addStaticBox(hx + 10.2, 2, hz + 3.5, 2.2, 4, 0.4);
-  // Stove collider
   addStaticBox(hx - 2.6, 1.2, hz - 2.2, 2.0, 2.4, 2.2);
 
-  // Door collider (removed when open)
   houseDoorCollider = new CANNON.Body({
     mass: 0,
     shape: new CANNON.Box(new CANNON.Vec3(1.0, 1.3, 0.15)),
     position: new CANNON.Vec3(hx, 1.3, hz + 3.7),
-    material: defaultMat
+    material: groundMat
   });
 }
 
 function buildVillageWorld() {
   villageWindows = [];
   firefliesPoints = null;
+  chimneySmokePoints = null;
   teleporterRings = [];
   riverMesh = null;
   physWorld.gravity.set(0, -20, 0);
-  groundBody.material = defaultMat;
+  groundBody.material = groundMat;
+  boarGroundContact.friction = 0.0;
 
-  // Ground
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshLambertMaterial({ map: TEX.grass }));
   ground.rotation.x = -Math.PI / 2;
   worldGroup.add(ground);
 
-  // Dirt road running East-West across village
   const road = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 195), new THREE.MeshLambertMaterial({ map: TEX.dirt }));
   road.rotation.x = -Math.PI / 2;
   road.rotation.z = Math.PI / 2;
   road.position.set(0, 0.02, 13.5);
   worldGroup.add(road);
 
-  // Boars' House + Barn + Teleporter
   buildBoarsHouseAndBarn();
 
-  // 4 Neighboring Izbas
   buildNeighborIzba(-22, -10, 0.08);
   buildNeighborIzba(28, -9, -0.1);
   buildNeighborIzba(-18, 29, Math.PI - 0.06);
   buildNeighborIzba(22, 31, Math.PI + 0.05);
 
-  // Vegetable Garden (Огород) at (-11, 2)
   const bedMat = new THREE.MeshLambertMaterial({ color: 0x4d3724 });
   const pumpkinMat = new THREE.MeshLambertMaterial({ color: 0xe67e22 });
   const cabbageMat = new THREE.MeshLambertMaterial({ color: 0x6ab04c });
   const carrotTopMat = new THREE.MeshLambertMaterial({ color: 0x2ecc71 });
-  const carrotMat = new THREE.MeshLambertMaterial({ color: 0xf39c12 });
 
   const pumpkinT = [], cabbageT = [], carrotT = [];
   for (let row = 0; row < 4; row++) {
@@ -1857,7 +1895,6 @@ function buildVillageWorld() {
   createInstancedProp(new THREE.SphereGeometry(0.26, 8, 8), cabbageMat, cabbageT);
   createInstancedProp(new THREE.ConeGeometry(0.14, 0.32, 6), carrotTopMat, carrotT);
 
-  // Wooden Well (Колодец) at (-5.5, 8)
   const well = new THREE.Group();
   well.position.set(-5.8, 0, 7.2);
   well.add(new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.9, 1.0, 8), MAT.log).translateY(0.5));
@@ -1871,7 +1908,6 @@ function buildVillageWorld() {
   worldGroup.add(well);
   addStaticCylinder(-5.8, 1.0, 7.2, 0.95, 2.0);
 
-  // River / Lake on the South side (z = 48) + Wooden Bridge at x = 2
   riverMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(210, 16),
     new THREE.MeshStandardMaterial({ color: 0x226688, roughness: 0.25, metalness: 0.2, transparent: true, opacity: 0.9 })
@@ -1880,25 +1916,41 @@ function buildVillageWorld() {
   riverMesh.position.set(0, 0.03, 48);
   worldGroup.add(riverMesh);
 
-  // Wooden Bridge over river
   const bridge = new THREE.Group();
   bridge.position.set(2, 0, 48);
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.25, 18.5), MAT.plank);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.26, 18.8), MAT.plank);
   deck.position.y = 0.28;
   bridge.add(deck);
-  for (const sx of [-2.45, 2.45]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 18.5), MAT.wood);
-    rail.position.set(sx, 1.15, 0);
-    bridge.add(rail);
-    for (let pz = -8; pz <= 8; pz += 4) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.15, 0.18), MAT.wood);
-      post.position.set(sx, 0.6, pz);
+  for (const sx of [-2.55, 2.55]) {
+    const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 18.8), MAT.wood);
+    topRail.position.set(sx, 1.25, 0);
+    const midRail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 18.8), MAT.plank);
+    midRail.position.set(sx, 0.72, 0);
+    bridge.add(topRail, midRail);
+    for (let pz = -9; pz <= 9; pz += 3) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.25, 0.2), MAT.wood);
+      post.position.set(sx, 0.65, pz);
       bridge.add(post);
     }
   }
   worldGroup.add(bridge);
+  addStaticBox(2 - 2.55, 0.8, 48, 0.25, 1.5, 18.8);
+  addStaticBox(2 + 2.55, 0.8, 48, 0.25, 1.5, 18.8);
 
-  // Fireflies near the river (visible at night)
+  const reedStalkT = [], reedHeadT = [];
+  for (let i = 0; i < 140; i++) {
+    const rx = (Math.random() - 0.5) * 130;
+    if (Math.abs(rx - 2) < 4.5) continue;
+    const bankZ = Math.random() > 0.5 ? (39.6 + Math.random() * 1.4) : (55.0 + Math.random() * 1.4);
+    const h = 0.9 + Math.random() * 0.7;
+    reedStalkT.push({ x: rx, y: h / 2, z: bankZ, sy: h, rz: (Math.random() - 0.5) * 0.18 });
+    if (Math.random() > 0.35) {
+      reedHeadT.push({ x: rx, y: h + 0.12, z: bankZ, rz: (Math.random() - 0.5) * 0.18 });
+    }
+  }
+  createInstancedProp(new THREE.CylinderGeometry(0.03, 0.05, 1.0, 5), new THREE.MeshLambertMaterial({ color: 0x3f6b2c }), reedStalkT);
+  createInstancedProp(new THREE.CylinderGeometry(0.075, 0.075, 0.34, 6), new THREE.MeshLambertMaterial({ color: 0x4b2e1b }), reedHeadT);
+
   const ffCount = 65;
   const ffPos = new Float32Array(ffCount * 3);
   for (let i = 0; i < ffCount; i++) {
@@ -1914,11 +1966,11 @@ function buildVillageWorld() {
   );
   worldGroup.add(firefliesPoints);
 
-  // Knockable Hay Bales (Стога сена) with physics!
   const hayGeo = new THREE.CylinderGeometry(0.95, 0.95, 1.25, 10);
+  hayGeo.rotateZ(Math.PI / 2);
   const hayCoords = [
-    [17, 6], [19.2, 5.2], [18, 8.2],
-    [-16, 18], [-18.5, 19.5], [32, 18], [34, 20]
+    [16.5, 5.5], [18.8, 4.8], [17.5, 7.8],
+    [-15.5, 17.5], [-18.0, 19.0], [31, 17.5], [33.5, 19.5]
   ];
   for (const [hx, hz] of hayCoords) {
     const mesh = new THREE.Mesh(hayGeo, MAT.hay);
@@ -1926,18 +1978,18 @@ function buildVillageWorld() {
     const sh = makeBlobShadow(2.2, 2.2);
     worldGroup.add(sh);
     const body = new CANNON.Body({
-      mass: 28,
-      shape: new CANNON.Cylinder(0.95, 0.95, 1.25, 8),
-      position: new CANNON.Vec3(hx, 0.7, hz),
-      linearDamping: 0.4,
-      angularDamping: 0.5,
-      material: defaultMat
+      mass: 15,
+      shape: new CANNON.Sphere(0.95),
+      position: new CANNON.Vec3(hx, 0.98, hz),
+      linearDamping: 0.25,
+      angularDamping: 0.3,
+      material: propMat
     });
+    body.allowSleep = false;
     physWorld.addBody(body);
     worldDynamicPairs.push({ mesh, body, shadow: sh });
   }
 
-  // Instanced Wooden Fences around yards
   const postT = [], railT = [];
   const fenceSegs = [
     [-28, 3, -15, 3], [14, 3, 34, 3], [-28, 22, -8, 22], [10, 22, 34, 22]
@@ -1960,14 +2012,12 @@ function buildVillageWorld() {
   createInstancedProp(new THREE.BoxGeometry(0.16, 1.3, 0.16), MAT.wood, postT);
   createInstancedProp(new THREE.BoxGeometry(2.4, 0.12, 0.08), MAT.plank, railT);
 
-  // Instanced Birch & Pine Forest around map edges + grass tufts
   const birchTrunkT = [], birchLeafT = [], pineTrunkT = [], pineLeafT = [], grassT = [];
   for (let i = 0; i < 190; i++) {
     const ang = Math.random() * Math.PI * 2;
     const rad = 42 + Math.random() * 56;
     const tx = Math.cos(ang) * rad;
     const tz = Math.sin(ang) * rad;
-    // Keep road & river clear
     if (Math.abs(tz - 13.5) < 6 || Math.abs(tz - 48) < 10) continue;
     const sc = 0.8 + Math.random() * 0.6;
     if (Math.random() > 0.45) {
@@ -1991,10 +2041,8 @@ function buildVillageWorld() {
   createInstancedProp(new THREE.ConeGeometry(2.1, 5.8, 7), MAT.pineLeaf, pineLeafT);
   createInstancedProp(new THREE.ConeGeometry(0.28, 0.48, 4), new THREE.MeshLambertMaterial({ color: 0x4c7c32 }), grassT);
 
-  // Drivable Tractor in the yard
   tractor = buildTractor(11.5, 4.5);
 
-  // Reset player & buddy near house porch (or barn if returning)
   placeActorsAt(0, 4.2);
 }
 
@@ -2011,24 +2059,25 @@ const ANOMALY_WORLDS = [
 
 function buildForest1989() {
   physWorld.gravity.set(0, -20, 0);
-  groundBody.material = defaultMat;
-  scene.background = new THREE.Color(0x0c1116);
-  scene.fog = new THREE.FogExp2(0x161f26, 0.042);
-  hemiLight.color.setHex(0x2c3e50);
-  hemiLight.groundColor.setHex(0x0b1012);
-  hemiLight.intensity = 0.45;
-  sunLight.color.setHex(0x64748b);
-  sunLight.intensity = 0.35;
-  sunLight.position.set(-20, 35, -25);
+  groundBody.material = groundMat;
+  boarGroundContact.friction = 0.0;
+
+  scene.background = new THREE.Color(0x1e2b38);
+  scene.fog = new THREE.FogExp2(0x1e2b38, 0.03);
+  hemiLight.color.setHex(0x52769c);
+  hemiLight.groundColor.setHex(0x182430);
+  hemiLight.intensity = 1.0;
+  sunLight.color.setHex(0x8bb4de);
+  sunLight.intensity = 0.72;
+  sunLight.position.set(-28, 45, -30);
 
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(200, 200),
-    new THREE.MeshLambertMaterial({ map: TEX.dirt, color: 0x3b443b })
+    new THREE.MeshLambertMaterial({ map: TEX.dirt, color: 0x4d5c4e })
   );
   ground.rotation.x = -Math.PI / 2;
   worldGroup.add(ground);
 
-  // Dense dark pine forest (InstancedMesh)
   const trunkT = [], leafT = [];
   for (let i = 0; i < 210; i++) {
     const a = Math.random() * Math.PI * 2;
@@ -2040,10 +2089,9 @@ function buildForest1989() {
     leafT.push({ x: tx, y: 6.4 * s, z: tz, sx: s * 1.05, sy: s * 1.25, sz: s * 1.05 });
     if (r < 48) addStaticCylinder(tx, 2.5, tz, 0.45 * s, 5);
   }
-  createInstancedProp(new THREE.CylinderGeometry(0.22, 0.36, 6.4, 7), new THREE.MeshLambertMaterial({ color: 0x261d17 }), trunkT);
-  createInstancedProp(new THREE.ConeGeometry(2.3, 7.2, 7), new THREE.MeshLambertMaterial({ color: 0x15271a }), leafT);
+  createInstancedProp(new THREE.CylinderGeometry(0.22, 0.36, 6.4, 7), new THREE.MeshLambertMaterial({ color: 0x3b2c22 }), trunkT);
+  createInstancedProp(new THREE.ConeGeometry(2.3, 7.2, 7), new THREE.MeshLambertMaterial({ color: 0x203b28 }), leafT);
 
-  // Old Rusty Radio Tower at (14, -22)
   const tower = new THREE.Group();
   tower.position.set(14, 0, -22);
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 1.3, 24, 4), MAT.rust);
@@ -2055,13 +2103,11 @@ function buildForest1989() {
   worldGroup.add(tower);
   addStaticCylinder(14, 4, -22, 1.2, 8);
 
-  // SIREN HEAD Silhouette wandering in the fog!
   sirenHeadGroup = new THREE.Group();
-  const shMat = new THREE.MeshLambertMaterial({ color: 0x1c1412 });
+  const shMat = new THREE.MeshLambertMaterial({ color: 0x2b1d19 });
   const shBody = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 5.2, 7), shMat);
   shBody.position.y = 6.2;
   sirenHeadGroup.add(shBody);
-  // Long limbs
   for (const sx of [-0.55, 0.55]) {
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 4.2, 6), shMat);
     leg.position.set(sx * 0.7, 2.1, 0);
@@ -2070,27 +2116,35 @@ function buildForest1989() {
     arm.rotation.z = sx > 0 ? -0.18 : 0.18;
     sirenHeadGroup.add(leg, arm);
   }
-  // Pole neck + Dual Sirens
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 2.4, 6), shMat);
   pole.position.y = 9.7;
   sirenHeadGroup.add(pole);
+
   const s1 = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.15, 8), shMat);
   s1.rotation.z = Math.PI / 2;
   s1.position.set(0.52, 10.3, 0);
   const s2 = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.15, 8), shMat);
   s2.rotation.z = -Math.PI / 2;
   s2.position.set(-0.52, 9.75, 0);
-  sirenHeadGroup.add(s1, s2);
+
+  const redHornMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+  const hornLight1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), redHornMat);
+  hornLight1.position.set(0.95, 10.3, 0);
+  const hornLight2 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), redHornMat);
+  hornLight2.position.set(-0.95, 9.75, 0);
+
+  sirenHeadGroup.add(s1, s2, hornLight1, hornLight2);
   sirenHeadGroup.position.set(-22, 0, -28);
   worldGroup.add(sirenHeadGroup);
-  sirenHeadTimer = 2.0;
+  sirenHeadTimer = 1.5;
 
   placeActorsAt(0, 0);
 }
 
 function buildPolygon90s() {
   physWorld.gravity.set(0, -20, 0);
-  groundBody.material = defaultMat;
+  groundBody.material = groundMat;
+  boarGroundContact.friction = 0.0;
   scene.background = new THREE.Color(0x7c8791);
   scene.fog = new THREE.FogExp2(0x7c8791, 0.013);
   hemiLight.color.setHex(0xb8c4cf);
@@ -2104,7 +2158,6 @@ function buildPolygon90s() {
   ground.rotation.x = -Math.PI / 2;
   worldGroup.add(ground);
 
-  // Rusty Soviet Hangars
   const hangarMat = new THREE.MeshStandardMaterial({ map: TEX.rust, roughness: 0.85, metalness: 0.35 });
   for (const [hx, hz, ry] of [[-18, -16, 0.15], [22, -14, -0.2]]) {
     const h = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 14, 12, 1, false, 0, Math.PI), hangarMat);
@@ -2115,10 +2168,64 @@ function buildPolygon90s() {
     addStaticBox(hx, 3.2, hz, 14, 6.4, 12.5, ry);
   }
 
-  // Abandoned Military APC / Armored Truck Silhouettes
+  const wt = new THREE.Group();
+  wt.position.set(-14, 0, 24);
+  for (const [lx, lz] of [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 9.5, 0.22), MAT.rust);
+    leg.position.set(lx, 4.75, lz);
+    wt.add(leg);
+  }
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.2, 3.0), MAT.wood);
+  cabin.position.y = 10.4;
+  const wtRoof = new THREE.Mesh(new THREE.ConeGeometry(2.5, 1.2, 4), MAT.rust);
+  wtRoof.position.y = 12.1;
+  wtRoof.rotation.y = Math.PI / 4;
+  wt.add(cabin, wtRoof);
+  worldGroup.add(wt);
+  addStaticBox(-14, 5, 24, 2.6, 10, 2.6);
+
+  const gate = new THREE.Group();
+  gate.position.set(0, 0, -24);
+  for (const gx of [-4.2, 4.2]) {
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.8, 4.2, 0.8), new THREE.MeshLambertMaterial({ color: 0x64748b }));
+    pillar.position.set(gx, 2.1, 0);
+    gate.add(pillar);
+    addStaticBox(gx, 2.1, -24, 0.8, 4.2, 0.8);
+  }
+  const crossbar = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.5, 0.5), MAT.rust);
+  crossbar.position.set(0, 4.3, 0);
+  const redSign = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.9, 0.15), new THREE.MeshLambertMaterial({ color: 0x991b1b }));
+  redSign.position.set(0, 4.3, 0.3);
+  gate.add(crossbar, redSign);
+  worldGroup.add(gate);
+
+  const bagT = [];
+  const bagClusters = [[6, -21], [-6, -21], [8, 8], [-7, 9]];
+  for (const [cx, cz] of bagClusters) {
+    for (let row = 0; row < 3; row++) {
+      for (let col = -2; col <= 2; col++) {
+        bagT.push({
+          x: cx + col * 0.78 + (row % 2) * 0.25,
+          y: 0.22 + row * 0.36,
+          z: cz,
+          sx: 0.85,
+          sy: 0.42,
+          sz: 0.52,
+          ry: (Math.random() - 0.5) * 0.15
+        });
+      }
+    }
+    addStaticBox(cx, 0.55, cz, 4.2, 1.1, 0.7);
+  }
+  createInstancedProp(
+    new THREE.SphereGeometry(0.45, 7, 6),
+    new THREE.MeshLambertMaterial({ color: 0xb59b72 }),
+    bagT
+  );
+
   const milMat = new THREE.MeshLambertMaterial({ color: 0x45523b });
   const tireMat = new THREE.MeshLambertMaterial({ color: 0x1b1e20 });
-  for (const [vx, vz, ry] of [[-10, 14, 0.5], [16, 16, -0.7]]) {
+  for (const [vx, vz, ry] of [[-12, 12, 0.5], [16, 15, -0.7]]) {
     const apc = new THREE.Group();
     apc.position.set(vx, 0, vz);
     apc.rotation.y = ry;
@@ -2140,7 +2247,6 @@ function buildPolygon90s() {
     addStaticBox(vx, 1.3, vz, 3.0, 2.6, 6.5, ry);
   }
 
-  // Concrete Blocks (InstancedMesh)
   const blockT = [];
   for (let i = 0; i < 48; i++) {
     const a = (i / 48) * Math.PI * 2;
@@ -2152,7 +2258,6 @@ function buildPolygon90s() {
   }
   createInstancedProp(new THREE.BoxGeometry(2.4, 1.5, 1.1), new THREE.MeshLambertMaterial({ color: 0x8d9399 }), blockT);
 
-  // Knockable Rusty Oil Barrels (Physics)
   const barrelGeo = new THREE.CylinderGeometry(0.42, 0.42, 1.15, 10);
   const barrelMat = new THREE.MeshStandardMaterial({ color: 0x8b3a2b, roughness: 0.75, metalness: 0.4 });
   for (let i = 0; i < 12; i++) {
@@ -2165,10 +2270,10 @@ function buildPolygon90s() {
     worldGroup.add(sh);
     const body = new CANNON.Body({
       mass: 16,
-      shape: new CANNON.Cylinder(0.42, 0.42, 1.15, 8),
+      shape: new CANNON.Sphere(0.55),
       position: new CANNON.Vec3(bx, 0.65, bz),
-      linearDamping: 0.35,
-      material: defaultMat
+      linearDamping: 0.3,
+      material: propMat
     });
     physWorld.addBody(body);
     worldDynamicPairs.push({ mesh, body, shadow: sh });
@@ -2179,7 +2284,8 @@ function buildPolygon90s() {
 
 function buildWinterWorld() {
   physWorld.gravity.set(0, -20, 0);
-  groundBody.material = slipperyMat; // Icy grip!
+  groundBody.material = groundMat;
+  boarGroundContact.friction = 0.0;
   scene.background = new THREE.Color(0xc5d8ea);
   scene.fog = new THREE.FogExp2(0xd0e2f2, 0.017);
   hemiLight.color.setHex(0xe0f2fe);
@@ -2193,7 +2299,6 @@ function buildWinterWorld() {
   ground.rotation.x = -Math.PI / 2;
   worldGroup.add(ground);
 
-  // Frozen Ice Lake
   const ice = new THREE.Mesh(
     new THREE.CircleGeometry(18, 24),
     new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.12, metalness: 0.25 })
@@ -2202,7 +2307,6 @@ function buildWinterWorld() {
   ice.position.set(0, 0.03, -18);
   worldGroup.add(ice);
 
-  // Snowdrifts & Snowy Spruces (InstancedMesh)
   const trunkT = [], leafT = [], driftT = [];
   for (let i = 0; i < 160; i++) {
     const a = Math.random() * Math.PI * 2;
@@ -2224,7 +2328,6 @@ function buildWinterWorld() {
   createInstancedProp(new THREE.ConeGeometry(2.1, 5.6, 7), MAT.snowLeaf, leafT);
   createInstancedProp(new THREE.SphereGeometry(1.4, 8, 6), new THREE.MeshLambertMaterial({ color: 0xf1f5f9 }), driftT);
 
-  // Blizzard snow particles
   const sCount = 420;
   const sPos = new Float32Array(sCount * 3);
   for (let i = 0; i < sCount; i++) {
@@ -2245,7 +2348,8 @@ function buildWinterWorld() {
 
 function buildDesertWorld() {
   physWorld.gravity.set(0, -20, 0);
-  groundBody.material = defaultMat;
+  groundBody.material = groundMat;
+  boarGroundContact.friction = 0.0;
   scene.background = new THREE.Color(0xf6b96b);
   scene.fog = new THREE.FogExp2(0xeab067, 0.011);
   hemiLight.color.setHex(0xffedd5);
@@ -2259,11 +2363,10 @@ function buildDesertWorld() {
   ground.rotation.x = -Math.PI / 2;
   worldGroup.add(ground);
 
-  // Red-rock canyon mesas & sand dunes (InstancedMesh)
-  const rockT = [], duneT = [];
-  for (let i = 0; i < 65; i++) {
+  const rockT = [], duneT = [], boulderT = [], cactusTrunkT = [], cactusArmT = [];
+  for (let i = 0; i < 60; i++) {
     const a = Math.random() * Math.PI * 2;
-    const r = 18 + Math.random() * 68;
+    const r = 20 + Math.random() * 68;
     const rx = Math.cos(a) * r;
     const rz = Math.sin(a) * r;
     const h = 4 + Math.random() * 14;
@@ -2276,10 +2379,36 @@ function buildDesertWorld() {
     const r = 12 + Math.random() * 55;
     duneT.push({ x: Math.cos(a) * r, y: 0.4, z: Math.sin(a) * r, sx: 4 + Math.random() * 5, sy: 0.7, sz: 2.5 + Math.random() * 3, ry: Math.random() * Math.PI });
   }
+  for (let i = 0; i < 65; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 7 + Math.random() * 58;
+    const bx = Math.cos(a) * r;
+    const bz = Math.sin(a) * r;
+    const s = 0.5 + Math.random() * 1.3;
+    boulderT.push({ x: bx, y: s * 0.4, z: bz, sx: s * 1.2, sy: s * 0.75, sz: s, ry: Math.random() * Math.PI });
+    if (s > 1.1 && r < 45) addStaticCylinder(bx, s * 0.4, bz, s * 0.85, s);
+  }
+  for (let i = 0; i < 55; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 8 + Math.random() * 56;
+    const cx = Math.cos(a) * r;
+    const cz = Math.sin(a) * r;
+    const h = 2.0 + Math.random() * 1.6;
+    const ry = Math.random() * Math.PI;
+    cactusTrunkT.push({ x: cx, y: h / 2, z: cz, sy: h, ry });
+    cactusArmT.push({ x: cx + Math.cos(ry) * 0.34, y: h * 0.55, z: cz - Math.sin(ry) * 0.34, ry });
+    cactusArmT.push({ x: cx - Math.cos(ry) * 0.34, y: h * 0.42, z: cz + Math.sin(ry) * 0.34, ry: ry + Math.PI });
+    if (r < 48) addStaticCylinder(cx, h / 2, cz, 0.35, h);
+  }
+
   createInstancedProp(new THREE.CylinderGeometry(0.65, 1.0, 1.0, 6), new THREE.MeshLambertMaterial({ color: 0xb4532a }), rockT);
   createInstancedProp(new THREE.SphereGeometry(1.5, 8, 6), new THREE.MeshLambertMaterial({ color: 0xd99b52 }), duneT);
+  createInstancedProp(new THREE.DodecahedronGeometry(0.9, 0), new THREE.MeshLambertMaterial({ color: 0x9c6644 }), boulderT);
 
-  // Shimmering Mirage oasis in distance
+  const cactusMat = new THREE.MeshLambertMaterial({ color: 0x3b7a38 });
+  createInstancedProp(new THREE.CylinderGeometry(0.22, 0.26, 1.0, 8), cactusMat, cactusTrunkT);
+  createInstancedProp(new THREE.CylinderGeometry(0.14, 0.16, 0.85, 7), cactusMat, cactusArmT);
+
   mirageDisc = new THREE.Mesh(
     new THREE.CircleGeometry(10, 20),
     new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.45 })
@@ -2292,8 +2421,9 @@ function buildDesertWorld() {
 }
 
 function buildMoonWorld() {
-  physWorld.gravity.set(0, -7, 0); // Low lunar gravity!
-  groundBody.material = defaultMat;
+  physWorld.gravity.set(0, -7, 0);
+  groundBody.material = groundMat;
+  boarGroundContact.friction = 0.0;
   scene.background = new THREE.Color(0x03050a);
   scene.fog = new THREE.FogExp2(0x05070e, 0.0045);
   hemiLight.color.setHex(0x94a3b8);
@@ -2307,7 +2437,6 @@ function buildMoonWorld() {
   ground.rotation.x = -Math.PI / 2;
   worldGroup.add(ground);
 
-  // Starfield sky
   const stCount = 650;
   const stPos = new Float32Array(stCount * 3);
   for (let i = 0; i < stCount; i++) {
@@ -2322,7 +2451,6 @@ function buildMoonWorld() {
   stGeo.setAttribute('position', new THREE.BufferAttribute(stPos, 3));
   worldGroup.add(new THREE.Points(stGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.9 })));
 
-  // Blue Earth hanging in the black sky
   const earth = new THREE.Mesh(
     new THREE.SphereGeometry(12, 16, 16),
     new THREE.MeshBasicMaterial({ color: 0x2563eb })
@@ -2330,7 +2458,6 @@ function buildMoonWorld() {
   earth.position.set(-45, 58, -95);
   worldGroup.add(earth);
 
-  // Craters & Moon Boulders (InstancedMesh)
   const craterT = [], rockT = [];
   for (let i = 0; i < 42; i++) {
     const a = Math.random() * Math.PI * 2;
@@ -2379,9 +2506,9 @@ function spawnReturnBeacon() {
 }
 
 function placeActorsAt(x, z) {
-  player.body.position.set(x, 1.2, z);
+  player.body.position.set(x, 0.65, z);
   player.body.velocity.set(0, 0, 0);
-  buddy.body.position.set(x + 2.0, 1.2, z + 0.8);
+  buddy.body.position.set(x + 2.0, 0.65, z + 0.8);
   buddy.body.velocity.set(0, 0, 0);
   player.inTractor = false;
   buddy.inTractor = false;
@@ -2397,10 +2524,8 @@ const btnHome = document.getElementById('btn-home');
 const btnHomeText = document.getElementById('btn-home-text');
 
 function switchWorld(worldId, label) {
-  // Exit tractor if driving
   if (isDriving) exitTractor();
 
-  // Clear old world meshes & physics
   while (worldGroup.children.length > 0) {
     worldGroup.remove(worldGroup.children[0]);
   }
@@ -2443,7 +2568,6 @@ function triggerRandomTeleport() {
   if (teleporterLever) teleporterLever.rotation.x = 0.55;
   flashEl.style.opacity = '1';
 
-  // Pick random anomaly strictly different from previous
   const candidates = ANOMALY_WORLDS.filter(w => w.id !== lastAnomalyWorld);
   const chosen = candidates[Math.floor(Math.random() * candidates.length)];
   lastAnomalyWorld = chosen.id;
@@ -2465,7 +2589,7 @@ function triggerReturnHome() {
   flashEl.style.opacity = '1';
   setTimeout(() => {
     switchWorld('village', 'Русская деревня');
-    placeActorsAt(7.8, -5.6); // Right in front of barn teleporter
+    placeActorsAt(7.8, -5.6);
     showToast('Возвращение в родную деревню');
     setTimeout(() => { flashEl.style.opacity = '0'; }, 180);
   }, 340);
@@ -2474,7 +2598,7 @@ function triggerReturnHome() {
 // ============================================================
 // 12. DAY / NIGHT CYCLE (4 Minutes = 240s Full Cycle)
 // ============================================================
-let timeOfDay = 0.42; // 0=midnight, 0.25=dawn, 0.5=noon, 0.75=sunset
+let timeOfDay = 0.42;
 const DAY_CYCLE_SEC = 240;
 const timeLabelEl = document.getElementById('time-label');
 
@@ -2486,8 +2610,7 @@ const tmpColor = new THREE.Color();
 
 function updateDayNight(dt) {
   if (currentWorld !== 'village') {
-    // Flashlight automatically active in dark forest1989
-    playerFlashlight.intensity = currentWorld === 'forest1989' ? 3.2 : 0;
+    playerFlashlight.intensity = currentWorld === 'forest1989' ? 5.2 : 0;
     return;
   }
 
@@ -2531,14 +2654,12 @@ function updateDayNight(dt) {
   scene.fog.color.copy(tmpColor);
   scene.fog.density = THREE.MathUtils.lerp(0.008, 0.015, nightFactor);
 
-  // Sun arc
   const sunAng = (timeOfDay - 0.25) * Math.PI * 2;
   sunLight.position.set(Math.cos(sunAng) * 65, Math.max(12, Math.sin(sunAng) * 75), 32);
   sunLight.intensity = THREE.MathUtils.lerp(1.55, 0.32, nightFactor);
   sunLight.color.setHex(phase === 'Закат' || phase === 'Утро' ? 0xffb36b : (nightFactor > 0.7 ? 0x7c98c4 : 0xfff5dc));
   hemiLight.intensity = THREE.MathUtils.lerp(0.88, 0.35, nightFactor);
 
-  // Warm windows & fireflies at night
   const isNight = nightFactor > 0.55;
   const winMat = isNight ? MAT.windowNight : MAT.windowDay;
   for (const w of villageWindows) {
@@ -2547,10 +2668,8 @@ function updateDayNight(dt) {
   if (firefliesPoints) {
     firefliesPoints.material.opacity = isNight ? 0.85 : 0;
   }
-  // Auto boar flashlight at night (when not driving)
-  playerFlashlight.intensity = (isNight && !isDriving) ? 2.6 : 0;
+  playerFlashlight.intensity = (isNight && !isDriving) ? 3.5 : 0;
 
-  // Tractor headlights
   if (tractor) {
     const lightsActive = tractorLightsOn || (isNight && isDriving);
     tractor.spot.intensity = lightsActive ? 4.5 : 0;
@@ -2620,7 +2739,6 @@ function resetJoy(e) {
 joyZone.addEventListener('touchend', resetJoy);
 joyZone.addEventListener('touchcancel', resetJoy);
 
-// Camera touch swipe
 let camTouchId = null;
 let lastCamX = 0, lastCamY = 0;
 
@@ -2653,7 +2771,6 @@ function resetCam(e) {
 camZone.addEventListener('touchend', resetCam);
 camZone.addEventListener('touchcancel', resetCam);
 
-// Desktop mouse drag & keyboard support
 let mouseDrag = false;
 canvas.addEventListener('mousedown', (e) => { mouseDrag = true; lastCamX = e.clientX; lastCamY = e.clientY; });
 window.addEventListener('mouseup', () => { mouseDrag = false; });
@@ -2685,7 +2802,6 @@ function doJump() {
     player.body.velocity.y = isMoon ? 10.2 : 8.8;
     player.onGround = false;
     sound.playJump(isMoon);
-    // Buddy jumps enthusiastically too
     if (buddy.onGround) {
       setTimeout(() => {
         if (buddy.onGround && !buddy.inTractor) {
@@ -2700,7 +2816,6 @@ function doJump() {
 function doOink() {
   sound.playOink(1.0);
   player.oinkTimer = 0.35;
-  // Buddy oinks back slightly higher pitched
   setTimeout(() => {
     sound.playOink(1.22);
     buddy.oinkTimer = 0.35;
@@ -2714,8 +2829,10 @@ function enterTractor() {
   buddy.inTractor = true;
   player.body.collisionResponse = false;
   buddy.body.collisionResponse = false;
+  player.body.velocity.set(0, 0, 0);
+  buddy.body.velocity.set(0, 0, 0);
   document.getElementById('btn-lights').style.display = 'flex';
-  showToast('За рулём трактора! Друг-хряк рядом.');
+  showToast('За рулём трактора! Друг-хряк на соседнем сиденье.');
 }
 
 function exitTractor() {
@@ -2723,14 +2840,19 @@ function exitTractor() {
   isDriving = false;
   player.inTractor = false;
   buddy.inTractor = false;
-  player.body.collisionResponse = true;
-  buddy.body.collisionResponse = true;
-  const sideX = Math.cos(tractor.yaw) * 2.4;
-  const sideZ = -Math.sin(tractor.yaw) * 2.4;
-  player.body.position.set(tractor.body.position.x + sideX, 1.1, tractor.body.position.z + sideZ);
-  buddy.body.position.set(tractor.body.position.x - sideX, 1.1, tractor.body.position.z - sideZ);
+
+  const rightX = Math.cos(tractor.yaw);
+  const rightZ = -Math.sin(tractor.yaw);
+  const tx = tractor.body.position.x;
+  const tz = tractor.body.position.z;
+
+  player.body.position.set(tx + rightX * 2.8, 0.75, tz + rightZ * 2.8);
+  buddy.body.position.set(tx + rightX * 2.8 - Math.sin(tractor.yaw) * 1.6, 0.75, tz + rightZ * 2.8 - Math.cos(tractor.yaw) * 1.6);
   player.body.velocity.set(0, 0, 0);
   buddy.body.velocity.set(0, 0, 0);
+
+  player.body.collisionResponse = true;
+  buddy.body.collisionResponse = true;
   document.getElementById('btn-lights').style.display = 'none';
 }
 
@@ -2751,7 +2873,6 @@ function toggleHouseDoor() {
   }
 }
 
-// Context-sensitive action button
 let currentContextAction = null;
 const btnAction = document.getElementById('btn-action');
 const btnActionLabel = document.getElementById('btn-action-label');
@@ -2768,21 +2889,18 @@ function updateContextAction() {
   }
 
   if (currentWorld === 'village') {
-    // Near teleporter in barn (7.8, -8.4)
     if (Math.hypot(px - 7.8, pz - (-8.4)) < 3.4) {
       currentContextAction = 'teleport';
       btnActionLabel.textContent = 'ТЕЛЕПОРТ';
       btnAction.style.display = 'flex';
       return;
     }
-    // Near tractor
-    if (tractor && Math.hypot(px - tractor.body.position.x, pz - tractor.body.position.z) < 3.6) {
+    if (tractor && Math.hypot(px - tractor.body.position.x, pz - tractor.body.position.z) < 3.8) {
       currentContextAction = 'enterTractor';
       btnActionLabel.textContent = 'СЕСТЬ В ТРАКТОР';
       btnAction.style.display = 'flex';
       return;
     }
-    // Near house front door (0, -4.3)
     if (Math.hypot(px - 0, pz - (-4.3)) < 2.5) {
       currentContextAction = 'door';
       btnActionLabel.textContent = houseDoorOpen ? 'ЗАКРЫТЬ ДВЕРЬ' : 'ОТКРЫТЬ ДВЕРЬ';
@@ -2808,7 +2926,6 @@ function doContextAction() {
   else if (currentContextAction === 'returnHome') triggerReturnHome();
 }
 
-// Button bindings
 document.getElementById('btn-jump').addEventListener('touchstart', (e) => { e.preventDefault(); doJump(); }, { passive: false });
 document.getElementById('btn-jump').addEventListener('click', doJump);
 document.getElementById('btn-oink').addEventListener('touchstart', (e) => { e.preventDefault(); doOink(); }, { passive: false });
@@ -2839,7 +2956,7 @@ function showToast(msg) {
 }
 
 // ============================================================
-// 15. MAIN GAME LOOP (Fixed 1/60 Physics + Dynamic Res Scaling)
+// 15. MAIN GAME LOOP (Fixed 1/60 Physics + Smooth Direct Velocity)
 // ============================================================
 let gameStarted = false;
 document.getElementById('btn-play').addEventListener('click', () => {
@@ -2853,7 +2970,6 @@ document.getElementById('btn-play').addEventListener('click', () => {
   }
 });
 
-// FPS & Dynamic Resolution Scaling (every 2 seconds)
 let fpsFrames = 0;
 let fpsAccum = 0;
 const fpsValEl = document.getElementById('fps-val');
@@ -2895,7 +3011,6 @@ function loop(now) {
   updateDynamicResolution(dt);
   updateDayNight(dt);
 
-  // Gather combined touch + keyboard input
   let ix = input.moveX;
   let iy = input.moveY;
   if (input.keys['KeyW'] || input.keys['ArrowUp']) iy += 1;
@@ -2905,117 +3020,111 @@ function loop(now) {
   const mag = Math.hypot(ix, iy);
   if (mag > 1) { ix /= mag; iy /= mag; }
 
-  // 1) Control Player or Tractor
   let playerSpeed = 0;
   let steerDelta = 0;
 
   if (isDriving && tractor) {
-    // Tractor driving physics
-    const accel = iy * 15;
-    tractor.speed = THREE.MathUtils.lerp(tractor.speed, accel, dt * 3.2);
-    if (Math.abs(tractor.speed) > 0.3) {
+    const accel = iy * 16.5;
+    tractor.speed = THREE.MathUtils.lerp(tractor.speed, accel, dt * 3.5);
+    if (Math.abs(tractor.speed) > 0.25) {
       const turnDir = tractor.speed >= 0 ? -1 : 1;
-      tractor.yaw += ix * dt * 1.9 * turnDir;
+      tractor.yaw += ix * dt * 2.0 * turnDir;
     }
-    const vx = Math.sin(tractor.yaw) * tractor.speed;
-    const vz = Math.cos(tractor.yaw) * tractor.speed;
-    tractor.body.velocity.x = vx;
-    tractor.body.velocity.z = vz;
+    tractor.body.velocity.x = Math.sin(tractor.yaw) * tractor.speed;
+    tractor.body.velocity.z = Math.cos(tractor.yaw) * tractor.speed;
     tractor.body.quaternion.setFromEuler(0, tractor.yaw, 0);
 
-    // Clamp inside map
     tractor.body.position.x = THREE.MathUtils.clamp(tractor.body.position.x, -92, 92);
     tractor.body.position.z = THREE.MathUtils.clamp(tractor.body.position.z, -92, 92);
 
-    // Spin wheels
     const wSpin = tractor.speed * dt * 1.6;
     for (const w of tractor.wheels) w.rotation.x += wSpin;
 
-    // Position boars in tractor cab seats
     const sinY = Math.sin(tractor.yaw), cosY = Math.cos(tractor.yaw);
     const placeInCab = (actor, localX, localZ) => {
       const wx = tractor.body.position.x + cosY * localX + sinY * localZ;
       const wz = tractor.body.position.z - sinY * localX + cosY * localZ;
-      actor.visual.root.position.set(wx, tractor.body.position.y + 0.15, wz);
+      actor.visual.root.position.set(wx, tractor.body.position.y + 0.34, wz);
       actor.visual.root.rotation.y = tractor.yaw;
-      actor.body.position.set(wx, tractor.body.position.y + 0.5, wz);
+      actor.body.position.set(wx, tractor.body.position.y + 0.6, wz);
+      actor.body.velocity.set(0, 0, 0);
     };
-    placeInCab(player, -0.34, -0.62);
-    placeInCab(buddy, 0.36, -0.62);
+    placeInCab(player, -0.34, -0.92);
+    placeInCab(buddy, 0.36, -0.92);
 
-    sound.updateEngine(true, tractor.speed / 15);
+    sound.updateEngine(true, tractor.speed / 16.5);
   } else {
     sound.updateEngine(false, 0);
-    // Boar walking relative to camera yaw
+
     const sinC = Math.sin(input.camYaw);
     const cosC = Math.cos(input.camYaw);
     const moveDirX = -sinC * iy + cosC * ix;
     const moveDirZ = -cosC * iy - sinC * ix;
+    const inputLen = Math.hypot(moveDirX, moveDirZ);
 
-    const maxSpeed = currentWorld === 'moon' ? 8.2 : 7.4;
-    if (Math.hypot(moveDirX, moveDirZ) > 0.08) {
-      const targetYaw = Math.atan2(moveDirX, moveDirZ);
+    const runSpeed = currentWorld === 'moon' ? 10.8 : 10.0;
+    if (inputLen > 0.05) {
+      const nx = moveDirX / inputLen;
+      const nz = moveDirZ / inputLen;
+      const targetYaw = Math.atan2(nx, nz);
       let diff = targetYaw - player.yaw;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       steerDelta = diff;
-      player.yaw += diff * Math.min(1, dt * 11);
+      player.yaw += diff * Math.min(1, dt * 12);
 
-      const accelLerp = currentWorld === 'winter' ? dt * 2.5 : dt * 10;
-      player.body.velocity.x = THREE.MathUtils.lerp(player.body.velocity.x, moveDirX * maxSpeed, accelLerp);
-      player.body.velocity.z = THREE.MathUtils.lerp(player.body.velocity.z, moveDirZ * maxSpeed, accelLerp);
+      const speedTarget = runSpeed * Math.min(1, inputLen);
+      const accelRate = currentWorld === 'winter' ? dt * 4.5 : dt * 16;
+      player.body.velocity.x = THREE.MathUtils.lerp(player.body.velocity.x, nx * speedTarget, accelRate);
+      player.body.velocity.z = THREE.MathUtils.lerp(player.body.velocity.z, nz * speedTarget, accelRate);
     } else {
-      const stopLerp = currentWorld === 'winter' ? dt * 1.4 : dt * 9;
-      player.body.velocity.x = THREE.MathUtils.lerp(player.body.velocity.x, 0, stopLerp);
-      player.body.velocity.z = THREE.MathUtils.lerp(player.body.velocity.z, 0, stopLerp);
+      const brakeRate = currentWorld === 'winter' ? dt * 2.2 : dt * 12;
+      player.body.velocity.x = THREE.MathUtils.lerp(player.body.velocity.x, 0, brakeRate);
+      player.body.velocity.z = THREE.MathUtils.lerp(player.body.velocity.z, 0, brakeRate);
     }
+
     player.body.position.x = THREE.MathUtils.clamp(player.body.position.x, -95, 95);
     player.body.position.z = THREE.MathUtils.clamp(player.body.position.z, -95, 95);
     playerSpeed = Math.hypot(player.body.velocity.x, player.body.velocity.z);
   }
 
-  // 2) Buddy-Boar AI Companion
   let buddySpeed = 0;
   let buddySteer = 0;
   if (!buddy.inTractor) {
     const dx = player.body.position.x - buddy.body.position.x;
     const dz = player.body.position.z - buddy.body.position.z;
     const dist = Math.hypot(dx, dz);
-    if (dist > 2.6) {
-      const bSpeed = dist > 7 ? 8.0 : 6.2;
+    if (dist > 2.5) {
+      const bSpeed = dist > 7 ? 10.2 : 8.5;
       const nx = dx / dist;
       const nz = dz / dist;
-      buddy.body.velocity.x = THREE.MathUtils.lerp(buddy.body.velocity.x, nx * bSpeed, dt * 6);
-      buddy.body.velocity.z = THREE.MathUtils.lerp(buddy.body.velocity.z, nz * bSpeed, dt * 6);
+      buddy.body.velocity.x = THREE.MathUtils.lerp(buddy.body.velocity.x, nx * bSpeed, dt * 10);
+      buddy.body.velocity.z = THREE.MathUtils.lerp(buddy.body.velocity.z, nz * bSpeed, dt * 10);
       const tYaw = Math.atan2(nx, nz);
       let dYaw = tYaw - buddy.yaw;
       while (dYaw > Math.PI) dYaw -= Math.PI * 2;
       while (dYaw < -Math.PI) dYaw += Math.PI * 2;
       buddySteer = dYaw;
-      buddy.yaw += dYaw * Math.min(1, dt * 9);
-      // Hop over small obstacles if stuck
-      if (buddy.onGround && Math.hypot(buddy.body.velocity.x, buddy.body.velocity.z) < 0.8 && dist > 3.5) {
-        buddy.body.velocity.y = 6.5;
+      buddy.yaw += dYaw * Math.min(1, dt * 10);
+
+      if (buddy.onGround && Math.hypot(buddy.body.velocity.x, buddy.body.velocity.z) < 0.9 && dist > 3.5) {
+        buddy.body.velocity.y = 6.8;
       }
-      // Teleport catch-up if very far
       if (dist > 28) {
         buddy.body.position.set(player.body.position.x + 1.8, player.body.position.y + 0.5, player.body.position.z + 1.8);
       }
     } else {
-      buddy.body.velocity.x = THREE.MathUtils.lerp(buddy.body.velocity.x, 0, dt * 8);
-      buddy.body.velocity.z = THREE.MathUtils.lerp(buddy.body.velocity.z, 0, dt * 8);
+      buddy.body.velocity.x = THREE.MathUtils.lerp(buddy.body.velocity.x, 0, dt * 11);
+      buddy.body.velocity.z = THREE.MathUtils.lerp(buddy.body.velocity.z, 0, dt * 11);
     }
     buddySpeed = Math.hypot(buddy.body.velocity.x, buddy.body.velocity.z);
   }
 
-  // 3) Step Physics (Fixed 1/60)
   physWorld.step(FIXED_DT, dt, 2);
 
-  // Ground checks
   player.onGround = player.body.position.y <= 0.72 && Math.abs(player.body.velocity.y) < 0.6;
   buddy.onGround = buddy.body.position.y <= 0.72 && Math.abs(buddy.body.velocity.y) < 0.6;
 
-  // Sync tractor visual
   if (tractor) {
     tractor.group.position.set(tractor.body.position.x, tractor.body.position.y - 0.9, tractor.body.position.z);
     tractor.group.rotation.y = tractor.yaw;
@@ -3023,28 +3132,28 @@ function loop(now) {
     tractor.shadow.rotation.z = -tractor.yaw;
   }
 
-  // Sync dynamic props (hay bales / barrels)
   for (const p of worldDynamicPairs) {
     p.mesh.position.copy(p.body.position);
     p.mesh.quaternion.copy(p.body.quaternion);
     p.shadow.position.set(p.body.position.x, 0.04, p.body.position.z);
   }
 
-  // Animate both boars
   animateBoar(player, dt, playerSpeed, steerDelta);
   animateBoar(buddy, dt, buddySpeed, buddySteer);
 
-  // Update player flashlight position/aim
   if (playerFlashlight.intensity > 0) {
-    playerFlashlight.position.set(player.body.position.x, player.body.position.y + 0.55, player.body.position.z);
+    playerFlashlight.position.set(
+      player.body.position.x + Math.sin(player.yaw) * 0.6,
+      player.body.position.y + 0.65,
+      player.body.position.z + Math.cos(player.yaw) * 0.6
+    );
     playerFlashlight.target.position.set(
-      player.body.position.x + Math.sin(player.yaw) * 10,
-      player.body.position.y - 0.4,
-      player.body.position.z + Math.cos(player.yaw) * 10
+      player.body.position.x + Math.sin(player.yaw) * 14,
+      player.body.position.y - 0.5,
+      player.body.position.z + Math.cos(player.yaw) * 14
     );
   }
 
-  // 4) World-specific animations
   const tSec = now * 0.001;
   if (currentWorld === 'village') {
     if (houseDoorPivot) {
@@ -3071,8 +3180,20 @@ function loop(now) {
     if (firefliesPoints && firefliesPoints.material.opacity > 0) {
       firefliesPoints.position.y = Math.sin(tSec * 1.8) * 0.35;
     }
+    if (chimneySmokePoints) {
+      const pos = chimneySmokePoints.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let y = pos.getY(i) + dt * 1.4;
+        let x = pos.getX(i) + Math.sin(tSec * 1.5 + i) * dt * 0.35;
+        if (y > 14.2) {
+          y = 6.7;
+          x = -2.6 + (Math.random() - 0.5) * 0.3;
+        }
+        pos.setXY(i, x, y);
+      }
+      pos.needsUpdate = true;
+    }
   } else {
-    // Anomaly 15-second return beacon countdown
     anomalyElapsed += dt;
     if (!returnPortalReady) {
       const rem = Math.max(0, Math.ceil(15 - anomalyElapsed));
@@ -3091,17 +3212,27 @@ function loop(now) {
         radioTowerLight.visible = Math.sin(tSec * 4.2) > 0;
       }
       if (sirenHeadGroup) {
-        // Slowly circle in the misty distance
-        const ang = tSec * 0.14;
-        const rad = 28 + Math.sin(tSec * 0.3) * 6;
+        const ang = tSec * 0.16;
+        const rad = 24 + Math.sin(tSec * 0.35) * 7;
         sirenHeadGroup.position.x = player.body.position.x + Math.cos(ang) * rad;
         sirenHeadGroup.position.z = player.body.position.z + Math.sin(ang) * rad;
         sirenHeadGroup.lookAt(player.body.position.x, 0, player.body.position.z);
-        sirenHeadGroup.position.y = Math.abs(Math.sin(tSec * 2.2)) * 0.35;
+
+        const stride = tSec * 3.1;
+        sirenHeadGroup.position.y = Math.abs(Math.sin(stride)) * 0.42;
+        sirenHeadGroup.rotation.z = Math.sin(stride) * 0.085;
+
+        const distToSiren = Math.hypot(
+          sirenHeadGroup.position.x - player.body.position.x,
+          sirenHeadGroup.position.z - player.body.position.z
+        );
+        const prox = Math.max(0, 1 - (distToSiren - 15) / 22);
+        sound.updateSirenStatic(prox);
+
         sirenHeadTimer -= dt;
         if (sirenHeadTimer <= 0) {
-          sound.playSirenPulse();
-          sirenHeadTimer = 6.5 + Math.random() * 4.5;
+          sound.playSirenPulse(prox);
+          sirenHeadTimer = 5.2 + Math.random() * 3.5;
         }
       }
     } else if (currentWorld === 'winter' && snowParticles) {
@@ -3120,7 +3251,6 @@ function loop(now) {
     }
   }
 
-  // 5) Camera Follow with Wall & Ground Collision Protection
   const focusPos = isDriving && tractor ? tractor.body.position : player.body.position;
   camTarget.set(focusPos.x, focusPos.y + (isDriving ? 1.55 : 0.75), focusPos.z);
 
@@ -3132,10 +3262,8 @@ function loop(now) {
     camTarget.z + Math.cos(input.camYaw) * horizDist
   );
 
-  // Ground protection (never clip below terrain)
   if (camDesired.y < 0.75) camDesired.y = 0.75;
 
-  // Interior ceiling/wall protection when inside Boars' House or Barn
   if (currentWorld === 'village' && focusPos.x > -4.2 && focusPos.x < 11.4 && focusPos.z > -11.9 && focusPos.z < -4.1) {
     camDesired.y = Math.min(camDesired.y, 3.35);
     camDesired.x = THREE.MathUtils.clamp(camDesired.x, -3.7, 10.8);
