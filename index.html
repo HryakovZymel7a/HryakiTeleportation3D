@@ -25,7 +25,6 @@
     align-items: center;
     color: #e6dfd5;
   }
-  /* Контейнер строго 9:16 для мобильных экранов и десктоп-превью */
   #app {
     position: relative;
     width: 100vw;
@@ -52,74 +51,278 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 6px;
-    z-index: 10;
+    gap: 5px;
+    z-index: 20;
     pointer-events: none;
   }
   .stat-pill {
-    background: rgba(34, 29, 24, 0.88);
+    background: rgba(34, 29, 24, 0.9);
     border: 1px solid #594b3c;
     border-radius: 8px;
     padding: 6px 8px;
     display: flex;
     align-items: center;
-    gap: 5px;
-    font-size: 13px;
+    gap: 4px;
+    font-size: 12.5px;
     font-weight: 700;
     color: #efe7db;
     box-shadow: 0 3px 8px rgba(0,0,0,0.45);
     pointer-events: auto;
   }
   .stat-pill svg {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     flex-shrink: 0;
   }
-  .btn-build {
-    background: linear-gradient(180deg, #6d553b 0%, #4d3a27 100%);
-    border: 1px solid #8f7252;
-    color: #f5ede0;
-    padding: 7px 10px;
+
+  /* Переключатель режимов ГОСУДАРСТВО / КПП */
+  .mode-switch {
+    display: flex;
+    background: rgba(26, 22, 18, 0.92);
+    border: 1px solid #6b5844;
     border-radius: 8px;
-    font-size: 12px;
+    padding: 2px;
+    pointer-events: auto;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+  }
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: #b5a795;
+    font-size: 11px;
     font-weight: 800;
-    letter-spacing: 0.4px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
     display: flex;
     align-items: center;
-    gap: 5px;
-    cursor: pointer;
-    pointer-events: auto;
-    box-shadow: 0 3px 8px rgba(0,0,0,0.5);
-    transition: transform 0.1s;
+    gap: 4px;
+    transition: background 0.15s, color 0.15s;
+    position: relative;
   }
-  .btn-build:active {
-    transform: scale(0.95);
+  .mode-btn.active {
+    background: linear-gradient(180deg, #6d553b 0%, #4d3a27 100%);
+    color: #fff6e8;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  }
+  .badge-count {
+    background: #9c3329;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 1px 5px;
+    border-radius: 10px;
+    line-height: 1.2;
   }
 
-  /* Переключатель камеры / осмотр */
+  /* Подсказка навигации */
   .view-hint {
     position: absolute;
     top: calc(max(10px, env(safe-area-inset-top)) + 44px);
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(28, 24, 20, 0.72);
-    border: 1px solid rgba(130, 112, 92, 0.4);
+    background: rgba(28, 24, 20, 0.78);
+    border: 1px solid rgba(130, 112, 92, 0.45);
     border-radius: 14px;
     padding: 4px 12px;
     font-size: 11px;
-    color: #cfc4b4;
+    color: #d6cbbd;
     display: flex;
     align-items: center;
     gap: 6px;
-    z-index: 9;
+    z-index: 15;
     pointer-events: none;
     white-space: nowrap;
   }
 
-  /* Досье кандидата */
+  /* Нижняя панель строительства в режиме ГОСУДАРСТВО */
+  .build-dock {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(180deg, rgba(36, 30, 24, 0.96) 0%, rgba(24, 20, 16, 0.99) 100%);
+    border-top: 1.5px solid #63513e;
+    padding: 8px 10px calc(max(10px, env(safe-area-inset-bottom)));
+    z-index: 20;
+    box-shadow: 0 -6px 22px rgba(0,0,0,0.65);
+    transition: transform 0.28s ease, opacity 0.28s ease;
+  }
+  .build-dock.hidden {
+    transform: translateY(110%);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .cat-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .cat-tab {
+    flex: 1;
+    background: #2c241d;
+    border: 1px solid #4d3f31;
+    color: #b8aa99;
+    padding: 6px 4px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .cat-tab.active {
+    background: #594633;
+    border-color: #8f7252;
+    color: #fff5e6;
+  }
+  .cards-row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .cards-row::-webkit-scrollbar {
+    display: none;
+  }
+  .b-card {
+    flex: 0 0 96px;
+    background: #332a21;
+    border: 1.5px solid #544536;
+    border-radius: 8px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.15s;
+  }
+  .b-card:active {
+    transform: scale(0.96);
+  }
+  .b-card.selected {
+    border-color: #8ab366;
+    background: #333d29;
+  }
+  .b-card.expensive {
+    opacity: 0.55;
+  }
+  .b-card-icon {
+    width: 44px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 3px;
+  }
+  .b-card-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: #efe5d8;
+    line-height: 1.15;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .b-card-price {
+    margin-top: 3px;
+    background: rgba(20, 17, 14, 0.65);
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #e0b860;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  /* Панель управления призраком постройки */
+  .placement-bar {
+    position: absolute;
+    bottom: 138px;
+    left: 12px;
+    right: 12px;
+    background: rgba(30, 25, 20, 0.94);
+    border: 1.5px solid #789462;
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    z-index: 22;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.65);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .placement-bar.hidden {
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+  }
+  .p-info {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #e8dfd3;
+    line-height: 1.2;
+  }
+  .p-info span {
+    display: block;
+    font-size: 10px;
+    color: #a89b8a;
+    font-weight: 600;
+  }
+  .p-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .btn-p {
+    border: none;
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #f5efe6;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .btn-p-rot {
+    background: #4a3d30;
+    border: 1px solid #73604c;
+  }
+  .btn-p-ok {
+    background: linear-gradient(180deg, #566e43 0%, #3d522e 100%);
+    border: 1px solid #789462;
+  }
+  .btn-p-ok:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .btn-p-cancel {
+    background: #6b2b26;
+    border: 1px solid #96423b;
+  }
+
+  /* Интерфейс режима КПП (Досье и кнопки) */
+  .gate-ui {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 18;
+    transition: opacity 0.25s;
+  }
+  .gate-ui.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
   .dossier-card {
     position: absolute;
-    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 68px);
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 66px);
     left: 12px;
     right: 12px;
     background: #d8ccb8;
@@ -128,8 +331,8 @@
     border-radius: 6px;
     padding: 10px 12px;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(112, 91, 66, 0.25);
-    z-index: 10;
-    transition: opacity 0.25s, transform 0.25s;
+    pointer-events: auto;
+    transition: opacity 0.22s, transform 0.22s;
   }
   .dossier-card.hidden {
     opacity: 0;
@@ -199,8 +402,6 @@
     border-radius: 2px;
     text-decoration: underline wavy #9c2b21;
   }
-
-  /* Нижние кнопки решения */
   .action-bar {
     position: absolute;
     bottom: max(14px, env(safe-area-inset-bottom));
@@ -209,13 +410,13 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 10px;
-    z-index: 10;
+    pointer-events: auto;
   }
   .btn-action {
-    height: 54px;
+    height: 52px;
     border: none;
     border-radius: 8px;
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 900;
     letter-spacing: 0.8px;
     color: #f4efe6;
@@ -225,7 +426,7 @@
     gap: 8px;
     cursor: pointer;
     box-shadow: 0 5px 14px rgba(0, 0, 0, 0.55);
-    transition: transform 0.1s, filter 0.15s;
+    transition: transform 0.1s;
   }
   .btn-action:active:not(:disabled) {
     transform: scale(0.96);
@@ -246,23 +447,23 @@
   /* Всплывающие уведомления */
   .toast-box {
     position: absolute;
-    top: 22%;
+    top: 16%;
     left: 16px;
     right: 16px;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    z-index: 20;
+    z-index: 30;
     pointer-events: none;
   }
   .toast {
-    background: rgba(28, 24, 20, 0.92);
+    background: rgba(28, 24, 20, 0.94);
     border-left: 4px solid #8a7356;
     color: #f2ebe1;
-    padding: 9px 14px;
+    padding: 8px 14px;
     border-radius: 6px;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
     text-align: center;
     box-shadow: 0 6px 16px rgba(0,0,0,0.6);
@@ -277,124 +478,13 @@
     100% { opacity: 0; transform: translateY(-10px); }
   }
 
-  /* Модальное окно Стройки */
-  .modal-overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(16, 14, 12, 0.82);
-    backdrop-filter: blur(3px);
-    z-index: 30;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    padding: 14px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s;
-  }
-  .modal-overlay.open {
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .modal-sheet {
-    background: #2b241d;
-    border: 1.5px solid #6b5844;
-    border-radius: 12px;
-    padding: 14px;
-    max-height: 82%;
-    overflow-y: auto;
-    box-shadow: 0 -8px 28px rgba(0,0,0,0.8);
-  }
-  .modal-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid #4a3d30;
-    padding-bottom: 10px;
-    margin-bottom: 12px;
-  }
-  .modal-head h2 {
-    font-size: 16px;
-    font-weight: 800;
-    color: #efe5d8;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .btn-close {
-    background: #3d3329;
-    border: 1px solid #5e4f3f;
-    color: #e6dfd5;
-    width: 32px;
-    height: 32px;
-    border-radius: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-  }
-  .build-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .build-item {
-    background: #362d24;
-    border: 1px solid #544637;
-    border-radius: 8px;
-    padding: 10px 12px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-  }
-  .build-item.built {
-    border-color: #5b7347;
-    background: #2c3326;
-  }
-  .build-info h3 {
-    font-size: 14px;
-    font-weight: 800;
-    color: #f0e6d8;
-    margin-bottom: 3px;
-  }
-  .build-info p {
-    font-size: 11.5px;
-    color: #bfb3a2;
-    line-height: 1.3;
-  }
-  .btn-buy {
-    background: linear-gradient(180deg, #6e563b 0%, #4f3d28 100%);
-    border: 1px solid #967754;
-    color: #fff6e8;
-    padding: 8px 12px;
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 800;
-    white-space: nowrap;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .btn-buy:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-  .btn-buy.done {
-    background: #3d4f30;
-    border-color: #617d4d;
-    color: #cde0be;
-  }
-
-  /* Индикатор тревоги */
   .alarm-vignette {
     position: absolute;
     inset: 0;
     box-shadow: inset 0 0 65px rgba(168, 32, 24, 0.85);
     pointer-events: none;
     opacity: 0;
-    z-index: 15;
+    z-index: 25;
     transition: opacity 0.25s;
   }
   .alarm-vignette.active {
@@ -407,126 +497,152 @@
   <div id="canvas-container" style="width:100%;height:100%;"></div>
   <div id="alarm-vignette" class="alarm-vignette"></div>
 
-  <!-- Верхняя панель -->
+  <!-- Верхний HUD -->
   <div class="top-hud">
-    <div class="stat-pill" title="Казна государства">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#d4a84f" stroke-width="2.2">
-        <circle cx="12" cy="12" r="9"/>
-        <path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/>
-      </svg>
-      <span id="ui-coins">80</span>
+    <div style="display:flex; gap:5px; pointer-events:auto;">
+      <div class="stat-pill" title="Казна государства">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#d4a84f" stroke-width="2.2">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/>
+        </svg>
+        <span id="ui-coins">120</span>
+      </div>
+      <div class="stat-pill" title="Население / Лимит">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#c9b8a3" stroke-width="2.2">
+          <circle cx="9" cy="8" r="3.5"/>
+          <path d="M3 19c0-3.3 2.7-6 6-6s6 2.7 6 6"/>
+          <circle cx="17" cy="9" r="2.5"/>
+          <path d="M16 14c2.8 0 5 2.2 5 5"/>
+        </svg>
+        <span id="ui-pop">1/3</span>
+      </div>
+      <div class="stat-pill" title="Текущий день">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#d9c39e" stroke-width="2.2">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/>
+        </svg>
+        <span>Д.<b id="ui-day">1</b></span>
+      </div>
     </div>
-    <div class="stat-pill" title="Население / Лимит">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#c9b8a3" stroke-width="2.2">
-        <circle cx="9" cy="8" r="3.5"/>
-        <path d="M3 19c0-3.3 2.7-6 6-6s6 2.7 6 6"/>
-        <circle cx="17" cy="9" r="2.5"/>
-        <path d="M16 14c2.8 0 5 2.2 5 5"/>
-      </svg>
-      <span id="ui-pop">0/3</span>
+
+    <div class="mode-switch">
+      <button class="mode-btn active" id="btn-mode-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="13" height="13">
+          <path d="M3 21h18M5 21V7l7-4 7 4v14"/>
+        </svg>
+        ГОСУДАРСТВО
+      </button>
+      <button class="mode-btn" id="btn-mode-gate">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="13" height="13">
+          <rect x="3" y="4" width="18" height="16" rx="2"/>
+          <path d="M3 10h18"/>
+        </svg>
+        КПП
+        <span class="badge-count" id="ui-queue">3</span>
+      </button>
     </div>
-    <div class="stat-pill" title="Текущий день">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#d9c39e" stroke-width="2.2">
-        <circle cx="12" cy="12" r="4"/>
-        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
-      </svg>
-      <span>День <b id="ui-day">1</b></span>
-    </div>
-    <button class="btn-build" id="btn-open-build">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="15" height="15">
-        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-      </svg>
-      СТРОЙКА
-    </button>
   </div>
 
-  <!-- Подсказка свайпа -->
-  <div class="view-hint">
+  <!-- Подсказка взаимодействия -->
+  <div class="view-hint" id="view-hint">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
-      <path d="M5 12h14M5 12l4-4M5 12l4 4M19 12l-4-4M19 12l-4 4"/>
+      <path d="M5 9l-3 3 3 3M9 5l3-3 3 3M19 9l3 3-3 3M9 19l3 3 3-3M2 12h20M12 2v20"/>
     </svg>
-    Свайп влево/вправо — осмотр кандидата
+    <span id="view-hint-text">Панорама пальцем • Щипок для зума</span>
   </div>
 
-  <!-- Всплывающие уведомления -->
   <div id="toast-box" class="toast-box"></div>
 
-  <!-- Досье кандидата -->
-  <div id="dossier-card" class="dossier-card hidden">
-    <div class="dossier-header">
-      <div class="dossier-title">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="14" height="14">
-          <rect x="4" y="3" width="16" height="18" rx="2"/>
-          <line x1="8" y1="8" x2="16" y2="8"/>
-          <line x1="8" y1="12" x2="16" y2="12"/>
-          <line x1="8" y1="16" x2="12" y2="16"/>
+  <!-- Панель установки выбранной постройки -->
+  <div id="placement-bar" class="placement-bar hidden">
+    <div class="p-info">
+      <b id="place-title">Деревянный сарай</b>
+      <span id="place-status">Выберите место на участке</span>
+    </div>
+    <div class="p-actions">
+      <button class="btn-p btn-p-rot" id="btn-place-rot" title="Повернуть на 90°">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" width="14" height="14">
+          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+          <path d="M21 3v5h-5"/>
         </svg>
-        Подорожная грамота
-      </div>
-      <div id="doc-stamp" class="dossier-stamp">ПЕЧАТЬ КПП</div>
-    </div>
-    <div class="dossier-grid">
-      <div class="dossier-row">
-        <span class="dossier-label">Имя и род</span>
-        <span class="dossier-val" id="doc-name">—</span>
-      </div>
-      <div class="dossier-row">
-        <span class="dossier-label">Откуда прибыл</span>
-        <span class="dossier-val" id="doc-origin">—</span>
-      </div>
-      <div class="dossier-row full">
-        <span class="dossier-label">Цель визита и приметы</span>
-        <span class="dossier-val" id="doc-purpose">—</span>
-      </div>
+        90°
+      </button>
+      <button class="btn-p btn-p-ok" id="btn-place-confirm">
+        ПОСТАВИТЬ
+      </button>
+      <button class="btn-p btn-p-cancel" id="btn-place-cancel" aria-label="Отмена">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" width="14" height="14">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
     </div>
   </div>
 
-  <!-- Кнопки управления -->
-  <div class="action-bar">
-    <button class="btn-action btn-admit" id="btn-admit" disabled>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" width="20" height="20">
-        <polyline points="20 6 9 17 4 12"/>
-      </svg>
-      ВПУСТИТЬ
-    </button>
-    <button class="btn-action btn-reject" id="btn-reject" disabled>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" width="20" height="20">
-        <line x1="18" y1="6" x2="6" y2="18"/>
-        <line x1="6" y1="6" x2="18" y2="18"/>
-      </svg>
-      ВЫГНАТЬ
-    </button>
+  <!-- Нижняя панель строительства в главном режиме -->
+  <div id="build-dock" class="build-dock">
+    <div class="cat-tabs">
+      <button class="cat-tab active" data-cat="housing">Жильё</button>
+      <button class="cat-tab" data-cat="economy">Хозяйство</button>
+      <button class="cat-tab" data-cat="defense">Оборона и декор</button>
+    </div>
+    <div class="cards-row" id="cards-row"></div>
   </div>
 
-  <!-- Модальное окно стройки -->
-  <div id="build-modal" class="modal-overlay">
-    <div class="modal-sheet">
-      <div class="modal-head">
-        <h2>
-          <svg viewBox="0 0 24 24" fill="none" stroke="#d4a84f" stroke-width="2.2" width="18" height="18">
-            <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/>
+  <!-- UI режима КПП -->
+  <div id="gate-ui" class="gate-ui hidden">
+    <div id="dossier-card" class="dossier-card hidden">
+      <div class="dossier-header">
+        <div class="dossier-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="14" height="14">
+            <rect x="4" y="3" width="16" height="18" rx="2"/>
+            <line x1="8" y1="8" x2="16" y2="8"/>
+            <line x1="8" y1="12" x2="16" y2="12"/>
+            <line x1="8" y1="16" x2="12" y2="16"/>
           </svg>
-          Обустройство государства
-        </h2>
-        <button class="btn-close" id="btn-close-build" aria-label="Закрыть">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16">
-            <line x1="18" y1="6" x2="6" y2="18"/>
-            <line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
+          Подорожная грамота
+        </div>
+        <div id="doc-stamp" class="dossier-stamp">ПЕЧАТЬ КПП</div>
       </div>
-      <div class="build-list" id="build-list"></div>
+      <div class="dossier-grid">
+        <div class="dossier-row">
+          <span class="dossier-label">Имя и род</span>
+          <span class="dossier-val" id="doc-name">—</span>
+        </div>
+        <div class="dossier-row">
+          <span class="dossier-label">Откуда прибыл</span>
+          <span class="dossier-val" id="doc-origin">—</span>
+        </div>
+        <div class="dossier-row full">
+          <span class="dossier-label">Цель визита и приметы</span>
+          <span class="dossier-val" id="doc-purpose">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <button class="btn-action btn-admit" id="btn-admit" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" width="20" height="20">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        ВПУСТИТЬ
+      </button>
+      <button class="btn-action btn-reject" id="btn-reject" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" width="20" height="20">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+        ВЫГНАТЬ
+      </button>
     </div>
   </div>
 </div>
 
-<!-- Подключение Three.js и GLTFLoader -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 
 <script>
 (function() {
-  // Инициализация Telegram Mini App при наличии
   if (window.Telegram && window.Telegram.WebApp) {
     try {
       window.Telegram.WebApp.ready();
@@ -534,50 +650,123 @@
     } catch (e) {}
   }
 
-  // --- СОСТОЯНИЕ ИГРЫ И СОХРАНЕНИЕ ---
-  const SAVE_KEY = 'boar_state_v1';
-  const BUILDINGS_CONFIG = [
-    {
-      id: 'barn',
-      name: 'Деревянный сарай',
-      cost: 50,
-      desc: 'Увеличивает доход от каждого честного хряка (+10 монет сверху).',
-      pos: { x: -5.2, z: -8.5 }
-    },
+  // --- КАТАЛОГ ЗДАНИЙ ПО КАТЕГОРИЯМ ---
+  const CATALOG = [
     {
       id: 'hut',
+      cat: 'housing',
       name: 'Жилая изба',
       cost: 100,
-      desc: 'Поднимает лимит населения государства с 3 до 8 хряков.',
-      pos: { x: 5.5, z: -9.5 }
+      gridW: 2,
+      gridD: 2,
+      desc: '+3 к лимиту жителей',
+      svg: `<svg viewBox="0 0 36 32" width="38" height="32" fill="none" stroke="#d9c8b4" stroke-width="2">
+        <polygon points="18,3 4,14 32,14" fill="#5e6366"/>
+        <rect x="7" y="14" width="22" height="14" fill="#6b5139"/>
+        <rect x="15" y="19" width="6" height="9" fill="#3b2b1d"/>
+        <rect x="23" y="5" width="3" height="6" fill="#7a7872"/>
+      </svg>`
+    },
+    {
+      id: 'dugout',
+      cat: 'housing',
+      name: 'Землянка',
+      cost: 60,
+      gridW: 2,
+      gridD: 1,
+      desc: '+2 к лимиту жителей',
+      svg: `<svg viewBox="0 0 36 32" width="38" height="32" fill="none" stroke="#d9c8b4" stroke-width="2">
+        <path d="M5 26 C5 12, 31 12, 31 26 Z" fill="#544636"/>
+        <rect x="14" y="17" width="8" height="9" fill="#33261a"/>
+      </svg>`
+    },
+    {
+      id: 'barn',
+      cat: 'economy',
+      name: 'Деревянный сарай',
+      cost: 50,
+      gridW: 2,
+      gridD: 2,
+      desc: '+8 монет за жителя',
+      svg: `<svg viewBox="0 0 36 32" width="38" height="32" fill="none" stroke="#d9c8b4" stroke-width="2">
+        <polygon points="18,5 3,15 33,15" fill="#6e3b26"/>
+        <rect x="6" y="15" width="24" height="13" fill="#59422e"/>
+        <line x1="12" y1="15" x2="12" y2="28"/>
+        <line x1="24" y1="15" x2="24" y2="28"/>
+      </svg>`
+    },
+    {
+      id: 'granary',
+      cat: 'economy',
+      name: 'Амбар',
+      cost: 150,
+      gridW: 2,
+      gridD: 2,
+      desc: '+20 монет за жителя',
+      svg: `<svg viewBox="0 0 36 32" width="38" height="32" fill="none" stroke="#d9c8b4" stroke-width="2">
+        <polygon points="18,3 5,12 31,12" fill="#525759"/>
+        <rect x="7" y="12" width="22" height="12" fill="#73583e"/>
+        <line x1="10" y1="24" x2="10" y2="29"/>
+        <line x1="26" y1="24" x2="26" y2="29"/>
+      </svg>`
     },
     {
       id: 'palisade',
-      name: 'Укреплённый частокол',
-      cost: 150,
-      desc: 'Снижает ущерб от кражи шпиона вдвое (-20 вместо -40 монет).',
-      pos: { x: 0, z: -15.5 }
+      cat: 'defense',
+      name: 'Частокол',
+      cost: 120,
+      gridW: 2,
+      gridD: 1,
+      desc: 'Снижает кражу шпиона',
+      svg: `<svg viewBox="0 0 36 32" width="38" height="32" fill="none" stroke="#d9c8b4" stroke-width="1.8">
+        <path d="M7 28V10l2.5-4 2.5 4v18M15.5 28V10l2.5-4 2.5 4v18M24 28V10l2.5-4 2.5 4v18" fill="#5c4530"/>
+        <line x1="5" y1="18" x2="31" y2="18"/>
+      </svg>`
     },
     {
       id: 'tower',
+      cat: 'defense',
       name: 'Сторожевая вышка',
       cost: 250,
-      desc: 'Подсвечивает подозрительные нестыковки в досье кандидата.',
-      pos: { x: -6.2, z: -3.2 }
+      gridW: 2,
+      gridD: 2,
+      desc: 'Подсвечивает улики в досье',
+      svg: `<svg viewBox="0 0 36 32" width="38" height="32" fill="none" stroke="#d9c8b4" stroke-width="1.8">
+        <polygon points="18,2 10,8 26,8" fill="#525759"/>
+        <rect x="12" y="8" width="12" height="7" fill="#6b5139"/>
+        <line x1="13" y1="15" x2="9" y2="29"/>
+        <line x1="23" y1="15" x2="27" y2="29"/>
+        <line x1="11" y1="22" x2="25" y2="22"/>
+      </svg>`
+    },
+    {
+      id: 'well',
+      cat: 'defense',
+      name: 'Каменный колодец',
+      cost: 40,
+      gridW: 1,
+      gridD: 1,
+      desc: 'Уют и порядок на участке',
+      svg: `<svg viewBox="0 0 36 32" width="38" height="32" fill="none" stroke="#d9c8b4" stroke-width="1.8">
+        <polygon points="18,4 9,11 27,11" fill="#6b5139"/>
+        <line x1="12" y1="11" x2="12" y2="20"/>
+        <line x1="24" y1="11" x2="24" y2="20"/>
+        <rect x="10" y="20" width="16" height="8" fill="#7a7872"/>
+      </svg>`
     }
   ];
 
+  // --- СОСТОЯНИЕ ИГРЫ И LOCALSTORAGE ---
+  const SAVE_KEY = 'boar_state_v2';
   let state = {
-    coins: 80,
-    population: 0,
+    coins: 120,
+    population: 1,
     day: 1,
     checkedToday: 0,
-    buildings: {
-      barn: false,
-      hut: false,
-      palisade: false,
-      tower: false
-    }
+    queueCount: 3,
+    placedBuildings: [
+      { id: 'barn', x: -4.5, z: -6.0, rot: 0 }
+    ]
   };
 
   function loadState() {
@@ -586,7 +775,7 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         state = Object.assign(state, parsed);
-        state.buildings = Object.assign({ barn: false, hut: false, palisade: false, tower: false }, parsed.buildings || {});
+        if (!Array.isArray(state.placedBuildings)) state.placedBuildings = [];
       }
     } catch (e) {}
   }
@@ -599,11 +788,23 @@
 
   loadState();
 
-  function getPopLimit() {
-    return state.buildings.hut ? 8 : 3;
+  function hasBuilding(id) {
+    return state.placedBuildings.some(b => b.id === id);
   }
 
-  // --- ПРОЦЕДУРНЫЕ ТЕКСТУРЫ (ЗЕМЛЯ, ДОСКИ, ШИФЕР, БЕТОН, ТЕНЬ) ---
+  function countBuilding(id) {
+    return state.placedBuildings.filter(b => b.id === id).length;
+  }
+
+  function getPopLimit() {
+    return 3 + countBuilding('hut') * 3 + countBuilding('dugout') * 2;
+  }
+
+  function getAdmitBonus() {
+    return countBuilding('barn') * 8 + countBuilding('granary') * 20;
+  }
+
+  // --- ПРОЦЕДУРНЫЕ ТЕКСТУРЫ И МАТЕРИАЛЫ ---
   function createNoiseTexture(baseHex, variance, width = 128, height = 128, grainLines = false) {
     const canvas = document.createElement('canvas');
     canvas.width = width;
@@ -625,7 +826,7 @@
     ctx.putImageData(img, 0, 0);
 
     if (grainLines) {
-      ctx.strokeStyle = 'rgba(20, 14, 8, 0.22)';
+      ctx.strokeStyle = 'rgba(20, 14, 8, 0.24)';
       ctx.lineWidth = 1.5;
       for (let y = 8; y < height; y += 16) {
         ctx.beginPath();
@@ -647,8 +848,8 @@
     canvas.height = 64;
     const ctx = canvas.getContext('2d');
     const grad = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
-    grad.addColorStop(0, 'rgba(15, 12, 9, 0.55)');
-    grad.addColorStop(0.6, 'rgba(15, 12, 9, 0.25)');
+    grad.addColorStop(0, 'rgba(15, 12, 9, 0.52)');
+    grad.addColorStop(0.6, 'rgba(15, 12, 9, 0.22)');
     grad.addColorStop(1, 'rgba(15, 12, 9, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 64, 64);
@@ -656,7 +857,9 @@
   }
 
   const texEarth = createNoiseTexture(0x4d4133, 28, 256, 256, false);
-  texEarth.repeat.set(16, 16);
+  texEarth.repeat.set(18, 18);
+  const texGrassPatch = createNoiseTexture(0x434934, 24, 128, 128, false);
+  texGrassPatch.repeat.set(6, 6);
   const texWood = createNoiseTexture(0x6b5139, 24, 128, 128, true);
   const texDarkWood = createNoiseTexture(0x4a3726, 20, 128, 128, true);
   const texSlate = createNoiseTexture(0x525759, 26, 128, 128, true);
@@ -665,6 +868,7 @@
   const texBlobShadow = createBlobShadowTexture();
 
   const matEarth = new THREE.MeshLambertMaterial({ map: texEarth });
+  const matGrass = new THREE.MeshLambertMaterial({ map: texGrassPatch });
   const matWood = new THREE.MeshLambertMaterial({ map: texWood });
   const matDarkWood = new THREE.MeshLambertMaterial({ map: texDarkWood });
   const matSlate = new THREE.MeshLambertMaterial({ map: texSlate });
@@ -676,15 +880,13 @@
     depthWrite: false
   });
 
-  // --- ИНИЦИАЛИЗАЦИЯ СЦЕНЫ THREE.JS ---
+  // --- СЦЕНА, ОСВЕЩЕНИЕ И КАМЕРА ---
   const container = document.getElementById('canvas-container');
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9fb0b8);
   scene.fog = new THREE.FogExp2(0x9fb0b8, 0.018);
 
-  const camera = new THREE.PerspectiveCamera(46, 9 / 16, 0.1, 120);
-  camera.position.set(0, 2.35, 6.2);
-  camera.lookAt(0, 1.05, 0.5);
+  const camera = new THREE.PerspectiveCamera(45, 9 / 16, 0.1, 140);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -702,7 +904,6 @@
   window.addEventListener('resize', onResize);
   onResize();
 
-  // Освещение строго по ТЗ
   const hemiLight = new THREE.HemisphereLight(0xddeeff, 0x5c4d3c, 1.1);
   scene.add(hemiLight);
 
@@ -710,7 +911,6 @@
   dirLight.position.set(8, 16, 10);
   scene.add(dirLight);
 
-  // --- ОКРУЖЕНИЕ: ЗЕМЛЯ, ДОРОГА, КПП И ТЕРРИТОРИЯ ГОСУДАРСТВА ---
   function addBlobShadow(parent, w, d, y = 0.015) {
     const geo = new THREE.PlaneGeometry(w, d);
     const mesh = new THREE.Mesh(geo, matShadow);
@@ -720,29 +920,110 @@
     return mesh;
   }
 
-  // Основная земля
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), matEarth);
-  ground.rotation.x = -Math.PI / 2;
-  scene.add(ground);
+  // --- ТЕРРИТОРИЯ ГОСУДАРСТВА И СПЛОШНОЙ ЗАБОР ПО ПЕРИМЕТРУ ---
+  // Границы участка: X от -10.5 до +10.5, Z от 0.0 (передняя граница с воротами КПП) до -21.0
+  const PLOT_MIN_X = -10.5;
+  const PLOT_MAX_X = 10.5;
+  const PLOT_FRONT_Z = 0.0;
+  const PLOT_BACK_Z = -21.0;
 
-  // Грунтовая тропа через КПП
+  // Внешняя земля
+  const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(130, 130), matEarth);
+  outerGround.rotation.x = -Math.PI / 2;
+  scene.add(outerGround);
+
+  // Внутренняя территория государства (утоптанная земля + редкая трава)
+  const statePlot = new THREE.Mesh(
+    new THREE.PlaneGeometry(PLOT_MAX_X - PLOT_MIN_X, Math.abs(PLOT_BACK_Z - PLOT_FRONT_Z)),
+    matGrass
+  );
+  statePlot.rotation.x = -Math.PI / 2;
+  statePlot.position.set(0, 0.008, (PLOT_FRONT_Z + PLOT_BACK_Z) / 2);
+  scene.add(statePlot);
+
+  // Грунтовая дорога от КПП вглубь государства
   const roadMat = new THREE.MeshLambertMaterial({ color: 0x3b3126 });
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 32), roadMat);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 26), roadMat);
   road.rotation.x = -Math.PI / 2;
-  road.position.set(0, 0.01, -4);
+  road.position.set(0, 0.014, -4.5);
   scene.add(road);
 
-  // Бетонные отбойники у КПП
-  [-2.2, 2.2].forEach(x => {
+  // Сетка строительного участка (видна при выборе постройки)
+  const GRID_STEP = 1.5;
+  const gridHelper = new THREE.GridHelper(18, 12, 0x8ab366, 0x736350);
+  gridHelper.position.set(0, 0.025, -10.5);
+  gridHelper.material.transparent = true;
+  gridHelper.material.opacity = 0.35;
+  gridHelper.visible = false;
+  scene.add(gridHelper);
+
+  // Сплошной деревянный забор по четырём границам участка (с проездом для ворот на переднем крае)
+  function buildPerimeterFence() {
+    const fenceGroup = new THREE.Group();
+
+    function addFenceLine(x1, z1, x2, z2) {
+      const dx = x2 - x1;
+      const dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      const angle = Math.atan2(dx, dz);
+      const posts = Math.max(2, Math.round(len / 1.5) + 1);
+
+      // Горизонтальные прожилины
+      const railGeo = new THREE.BoxGeometry(0.1, 0.11, len);
+      [0.42, 0.96].forEach(ry => {
+        const rail = new THREE.Mesh(railGeo, matWood);
+        rail.position.set((x1 + x2) / 2, ry, (z1 + z2) / 2);
+        rail.rotation.y = angle;
+        fenceGroup.add(rail);
+      });
+
+      // Вертикальные доски и столбы
+      const stepCount = Math.floor(len / 0.36);
+      for (let i = 0; i <= stepCount; i++) {
+        const t = i / stepCount;
+        const px = x1 + dx * t;
+        const pz = z1 + dz * t;
+        const isPost = i % 4 === 0;
+        const h = isPost ? 1.48 : 1.28 + (Math.sin(i * 13.7) * 0.08);
+        const w = isPost ? 0.18 : 0.24;
+        const d = isPost ? 0.18 : 0.07;
+
+        const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), isPost ? matDarkWood : matWood);
+        board.position.set(px, h / 2, pz);
+        board.rotation.y = angle + Math.PI / 2;
+        board.rotation.z = Math.sin(i * 7.1) * 0.04;
+        fenceGroup.add(board);
+      }
+    }
+
+    // 1. Передний край (z = 0): слева от ворот (-10.5 .. -2.1) и справа от ворот (2.1 .. 10.5)
+    addFenceLine(PLOT_MIN_X, PLOT_FRONT_Z, -2.1, PLOT_FRONT_Z);
+    addFenceLine(2.1, PLOT_FRONT_Z, PLOT_MAX_X, PLOT_FRONT_Z);
+
+    // 2. Задняя граница (z = -21.0)
+    addFenceLine(PLOT_MIN_X, PLOT_BACK_Z, PLOT_MAX_X, PLOT_BACK_Z);
+
+    // 3. Левая граница (x = -10.5)
+    addFenceLine(PLOT_MIN_X, PLOT_FRONT_Z, PLOT_MIN_X, PLOT_BACK_Z);
+
+    // 4. Правая граница (x = +10.5)
+    addFenceLine(PLOT_MAX_X, PLOT_FRONT_Z, PLOT_MAX_X, PLOT_BACK_Z);
+
+    scene.add(fenceGroup);
+  }
+  buildPerimeterFence();
+
+  // --- КПП НА ПЕРЕДНЕМ КРАЕ УЧАСТКА ---
+  [-2.15, 2.15].forEach(x => {
     const block = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.75, 1.4), matConcrete);
     block.position.set(x, 0.375, 1.2);
     scene.add(block);
     addBlobShadow(scene, 1.1, 1.9);
   });
 
-  // Сторожевая будка слева на переднем плане
+  // Сторожевая будка КПП слева у ворот
   const boothGroup = new THREE.Group();
-  boothGroup.position.set(-3.1, 0, 1.4);
+  boothGroup.position.set(-3.1, 0, 1.45);
   const boothBody = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.3, 1.7), matWood);
   boothBody.position.y = 1.15;
   boothGroup.add(boothBody);
@@ -761,7 +1042,7 @@
   addBlobShadow(boothGroup, 2.5, 2.5);
   scene.add(boothGroup);
 
-  // Шлагбаум КПП (ось вращения справа)
+  // Шлагбаум КПП
   const barrierPivot = new THREE.Group();
   barrierPivot.position.set(2.0, 0.95, 0.1);
   const postBase = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.2, 0.35), matRust);
@@ -783,78 +1064,21 @@
   barrierPivot.add(poleGroup);
   scene.add(barrierPivot);
 
-  let barrierTargetAngle = 0; // 0 = закрыт, -1.25 = открыт
+  let barrierTargetAngle = 0;
 
-  // Покосившийся деревянный забор вокруг территории государства
-  function createFenceSegment(x, z, rotY, width = 2.4) {
-    const g = new THREE.Group();
-    g.position.set(x, 0, z);
-    g.rotation.y = rotY;
-    for (let i = -1; i <= 1; i++) {
-      const plank = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.25 + (Math.random() - 0.5) * 0.2, 0.08), matDarkWood);
-      plank.position.set(i * (width * 0.32), 0.6, 0);
-      plank.rotation.z = (Math.random() - 0.5) * 0.14;
-      plank.rotation.x = (Math.random() - 0.5) * 0.08;
-      g.add(plank);
-    }
-    const rail1 = new THREE.Mesh(new THREE.BoxGeometry(width, 0.1, 0.06), matWood);
-    rail1.position.set(0, 0.38, 0.05);
-    rail1.rotation.z = (Math.random() - 0.5) * 0.06;
-    g.add(rail1);
-
-    const rail2 = new THREE.Mesh(new THREE.BoxGeometry(width, 0.1, 0.06), matWood);
-    rail2.position.set(0, 0.88, 0.05);
-    g.add(rail2);
-    scene.add(g);
-  }
-
-  // Линия забора у ворот и по периметру участка
-  [-7.2, -4.8, -2.5].forEach(x => createFenceSegment(x, 0.0, 0));
-  [2.5, 4.8, 7.2].forEach(x => createFenceSegment(x, 0.0, 0));
-  [-2.5, -5.0, -7.5, -10.0, -12.5, -15.0].forEach(z => {
-    createFenceSegment(-8.4, z, Math.PI / 2);
-    createFenceSegment(8.4, z, Math.PI / 2);
-  });
-  [-7.2, -4.8, -2.4, 0, 2.4, 4.8, 7.2].forEach(x => createFenceSegment(x, -16.2, 0));
-
-  // Разметка 4 строительных площадок колышками и верёвкой
-  const siteMarkers = {};
-  BUILDINGS_CONFIG.forEach(cfg => {
-    const markerGroup = new THREE.Group();
-    markerGroup.position.set(cfg.pos.x, 0.02, cfg.pos.z);
-
-    const w = cfg.id === 'palisade' ? 14 : 3.2;
-    const d = cfg.id === 'palisade' ? 1.2 : 3.2;
-
-    const frameGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(w, 0.05, d));
-    const frameMat = new THREE.LineBasicMaterial({ color: 0xa6937c });
-    const frame = new THREE.LineSegments(frameGeo, frameMat);
-    markerGroup.add(frame);
-
-    // Угловые колышки
-    [[-w/2, -d/2], [w/2, -d/2], [-w/2, d/2], [w/2, d/2]].forEach(([px, pz]) => {
-      const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.45, 6), matWood);
-      peg.position.set(px, 0.2, pz);
-      markerGroup.add(peg);
-    });
-
-    scene.add(markerGroup);
-    siteMarkers[cfg.id] = markerGroup;
-  });
-
-  // --- ПОСТРОЕННЫЕ ЗДАНИЯ И ЧАСТИЦЫ ПЫЛИ ---
-  const builtMeshes = {};
+  // --- СТРОИТЕЛЬСТВО ЗДАНИЙ И ЧАСТИЦЫ ПЫЛИ ---
+  const placedBuildingMeshes = [];
   const dustParticles = [];
 
-  function spawnDustBurst(x, z, count = 24) {
+  function spawnDustBurst(x, z, count = 26) {
     const geo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
-    const mat = new THREE.MeshLambertMaterial({ color: 0x8f8273, transparent: true, opacity: 0.75 });
+    const mat = new THREE.MeshLambertMaterial({ color: 0x8f8273, transparent: true, opacity: 0.78 });
     for (let i = 0; i < count; i++) {
       const p = new THREE.Mesh(geo, mat.clone());
       p.position.set(
-        x + (Math.random() - 0.5) * 2.8,
+        x + (Math.random() - 0.5) * 2.6,
         0.2 + Math.random() * 0.6,
-        z + (Math.random() - 0.5) * 2.8
+        z + (Math.random() - 0.5) * 2.6
       );
       scene.add(p);
       dustParticles.push({
@@ -867,91 +1091,144 @@
     }
   }
 
-  function createBuildingMesh(id) {
+  function createBuildingMesh(id, isGhost = false) {
     const g = new THREE.Group();
+
     if (id === 'barn') {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.1, 2.6), matWood);
-      body.position.y = 1.05;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.9, 2.4), matWood);
+      body.position.y = 0.95;
       g.add(body);
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.35, 1.1, 4), matSlate);
-      roof.position.y = 2.65;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.15, 1.0, 4), matSlate);
+      roof.position.y = 2.4;
       roof.rotation.y = Math.PI / 4;
       g.add(roof);
-      const door = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.5, 0.1), matDarkWood);
-      door.position.set(0, 0.75, 1.31);
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.4, 0.1), matDarkWood);
+      door.position.set(0, 0.7, 1.21);
       g.add(door);
-      addBlobShadow(g, 3.8, 3.4);
+      if (!isGhost) addBlobShadow(g, 3.4, 3.1);
     } else if (id === 'hut') {
-      const base = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.2, 3.0), matDarkWood);
-      base.position.y = 1.1;
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.0, 2.7), matDarkWood);
+      base.position.y = 1.0;
       g.add(base);
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.35, 4), matSlate);
-      roof.position.y = 2.85;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.35, 1.25, 4), matSlate);
+      roof.position.y = 2.62;
       roof.rotation.y = Math.PI / 4;
       g.add(roof);
-      const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.9, 0.4), matConcrete);
-      chimney.position.set(0.7, 3.2, -0.4);
+      const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.85, 0.36), matConcrete);
+      chimney.position.set(0.65, 2.95, -0.35);
       g.add(chimney);
       const win = new THREE.Mesh(
-        new THREE.BoxGeometry(0.65, 0.65, 0.1),
+        new THREE.BoxGeometry(0.6, 0.6, 0.1),
         new THREE.MeshLambertMaterial({ color: 0xb89658, emissive: 0x4a3514, emissiveIntensity: 0.5 })
       );
-      win.position.set(0, 1.2, 1.51);
+      win.position.set(0, 1.1, 1.36);
       g.add(win);
-      addBlobShadow(g, 4.0, 3.8);
-    } else if (id === 'palisade') {
-      for (let i = -7; i <= 7; i++) {
-        const log = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 2.4, 7), matDarkWood);
-        log.position.set(i * 0.95, 1.2, 0);
-        g.add(log);
-        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.45, 7), matWood);
-        tip.position.set(i * 0.95, 2.6, 0);
-        g.add(tip);
-      }
-      addBlobShadow(g, 14.5, 1.4);
-    } else if (id === 'tower') {
-      [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]].forEach(([lx, lz]) => {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 3.8, 6), matDarkWood);
-        leg.position.set(lx, 1.9, lz);
-        g.add(leg);
+      if (!isGhost) addBlobShadow(g, 3.6, 3.4);
+    } else if (id === 'dugout') {
+      const mound = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.35, 2.2, 8, 1, false, 0, Math.PI), matEarth);
+      mound.rotation.z = Math.PI / 2;
+      mound.rotation.y = Math.PI / 2;
+      mound.position.y = 0.1;
+      g.add(mound);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.15, 0.3), matDarkWood);
+      frame.position.set(0, 0.57, 1.05);
+      g.add(frame);
+      if (!isGhost) addBlobShadow(g, 3.0, 2.4);
+    } else if (id === 'granary') {
+      [[-1.0, -0.9], [1.0, -0.9], [-1.0, 0.9], [1.0, 0.9]].forEach(([px, pz]) => {
+        const stilt = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.6, 6), matDarkWood);
+        stilt.position.set(px, 0.3, pz);
+        g.add(stilt);
       });
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.3, 1.9), matWood);
-      cabin.position.y = 4.1;
-      g.add(cabin);
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(1.65, 0.95, 4), matSlate);
-      roof.position.y = 5.2;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.85, 2.5), matWood);
+      body.position.y = 1.5;
+      g.add(body);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.1, 4), matRust);
+      roof.position.y = 2.95;
       roof.rotation.y = Math.PI / 4;
       g.add(roof);
-      addBlobShadow(g, 2.6, 2.6);
+      if (!isGhost) addBlobShadow(g, 3.5, 3.2);
+    } else if (id === 'palisade') {
+      for (let i = -3; i <= 3; i++) {
+        const log = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 2.1, 7), matDarkWood);
+        log.position.set(i * 0.42, 1.05, 0);
+        g.add(log);
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.4, 7), matWood);
+        tip.position.set(i * 0.42, 2.3, 0);
+        g.add(tip);
+      }
+      if (!isGhost) addBlobShadow(g, 3.2, 1.0);
+    } else if (id === 'tower') {
+      [[-0.65, -0.65], [0.65, -0.65], [-0.65, 0.65], [0.65, 0.65]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 3.5, 6), matDarkWood);
+        leg.position.set(lx, 1.75, lz);
+        g.add(leg);
+      });
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.2, 1.75), matWood);
+      cabin.position.y = 3.8;
+      g.add(cabin);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(1.5, 0.9, 4), matSlate);
+      roof.position.y = 4.85;
+      roof.rotation.y = Math.PI / 4;
+      g.add(roof);
+      if (!isGhost) addBlobShadow(g, 2.4, 2.4);
+    } else if (id === 'well') {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.72, 0.85, 8), matConcrete);
+      base.position.y = 0.425;
+      g.add(base);
+      [-0.55, 0.55].forEach(px => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.2, 0.1), matDarkWood);
+        post.position.set(px, 1.35, 0);
+        g.add(post);
+      });
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.65, 4), matWood);
+      roof.position.y = 2.15;
+      roof.rotation.y = Math.PI / 4;
+      g.add(roof);
+      if (!isGhost) addBlobShadow(g, 1.8, 1.8);
     }
+
+    if (isGhost) {
+      const ghostMat = new THREE.MeshLambertMaterial({
+        color: 0x55a84f,
+        emissive: 0x245920,
+        emissiveIntensity: 0.6,
+        transparent: true,
+        opacity: 0.65
+      });
+      g.traverse(c => {
+        if (c.isMesh) c.material = ghostMat;
+      });
+      g.userData.ghostMat = ghostMat;
+    }
+
     return g;
   }
 
-  function placeBuilding(id, animate = false) {
-    if (builtMeshes[id]) return;
-    const cfg = BUILDINGS_CONFIG.find(b => b.id === id);
-    if (!cfg) return;
-    const mesh = createBuildingMesh(id);
-    mesh.position.set(cfg.pos.x, animate ? -2.5 : 0, cfg.pos.z);
+  function spawnBuildingOnPlot(record, animate = false) {
+    const mesh = createBuildingMesh(record.id, false);
+    mesh.position.set(record.x, animate ? -2.2 : 0, record.z);
+    mesh.rotation.y = record.rot || 0;
     scene.add(mesh);
-    builtMeshes[id] = { mesh, targetY: 0 };
-    if (siteMarkers[id]) siteMarkers[id].visible = false;
+    placedBuildingMeshes.push({
+      record,
+      mesh,
+      targetY: 0
+    });
     if (animate) {
-      spawnDustBurst(cfg.pos.x, cfg.pos.z, 28);
+      spawnDustBurst(record.x, record.z, 26);
     }
   }
 
-  // Восстанавливаем уже построенные здания из localStorage
-  Object.keys(state.buildings).forEach(id => {
-    if (state.buildings[id]) placeBuilding(id, false);
-  });
+  // Восстановление всех зданий из localStorage
+  state.placedBuildings.forEach(rec => spawnBuildingOnPlot(rec, false));
 
-  // --- ЗАГРУЗКА ./models/boar.glb И ЖЕЛЕЗОБЕТОННАЯ ПОКРАСКА ---
+  // --- ЗАГРУЗКА ./models/boar.glb И ДЕТАЛИЗАЦИЯ ХРЯКА (ГЛАЗА, ПРИЧЁСКА, НОЗДРИ, КОПЫТЦА) ---
   let baseBoarTemplate = null;
+  let boarBounds = { minX: -0.45, maxX: 0.45, minY: 0, maxY: 1.25, minZ: -1.1, maxZ: 1.1 };
   const loader = new THREE.GLTFLoader();
 
   function createFallbackBoarModel() {
-    // Резервная 3D-модель хряка с тем же обязательным материалом, если GLB недоступен локально
     const root = new THREE.Group();
     const mat = new THREE.MeshLambertMaterial({
       color: 0xf0b2a3,
@@ -959,20 +1236,20 @@
       emissiveIntensity: 0.35,
       side: THREE.DoubleSide
     });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 1.45), mat);
-    body.position.set(0, 0.72, -0.05);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.84, 1.45), mat);
+    body.position.set(0, 0.72, -0.08);
     root.add(body);
 
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.68, 0.65), mat);
-    head.position.set(0, 0.82, 0.85);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.68, 0.64), mat);
+    head.position.set(0, 0.84, 0.82);
     root.add(head);
 
-    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.25, 12), mat);
+    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.24, 12), mat);
     snout.rotation.x = Math.PI / 2;
-    snout.position.set(0, 0.74, 1.25);
+    snout.position.set(0, 0.74, 1.22);
     root.add(snout);
 
-    [[-0.25, 0.45], [0.25, 0.45], [-0.25, -0.5], [0.25, -0.5]].forEach(([lx, lz]) => {
+    [[-0.25, 0.45], [0.25, 0.45], [-0.25, -0.52], [0.25, -0.52]].forEach(([lx, lz]) => {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.45, 0.2), mat);
       leg.position.set(lx, 0.225, lz);
       root.add(leg);
@@ -988,7 +1265,6 @@
   }
 
   function prepareBoarModel(rawScene) {
-    // Обязательная обработка по ТЗ: пересчёт нормалей, удаление vertex colors, материал и масштаб 2.2
     rawScene.traverse((child) => {
       if (child.isMesh) {
         if (child.geometry) {
@@ -1013,7 +1289,6 @@
     const scale = 2.2 / maxLen;
     rawScene.scale.setScalar(scale);
 
-    // Повторный замер после масштабирования и установка копыт строго на y = 0
     rawScene.updateMatrixWorld(true);
     const scaledBox = new THREE.Box3().setFromObject(rawScene);
     const center = new THREE.Vector3();
@@ -1023,17 +1298,112 @@
     rawScene.position.z -= center.z;
     rawScene.position.y -= scaledBox.min.y;
 
+    rawScene.updateMatrixWorld(true);
+    const finalBox = new THREE.Box3().setFromObject(rawScene);
+    boarBounds = {
+      minX: finalBox.min.x,
+      maxX: finalBox.max.x,
+      minY: finalBox.min.y,
+      maxY: finalBox.max.y,
+      minZ: finalBox.min.z,
+      maxZ: finalBox.max.z
+    };
+
     const wrapper = new THREE.Group();
     wrapper.add(rawScene);
     return wrapper;
   }
 
-  // --- СБОРКА 3 ТИПОВ ПЕРСОНАЖЕЙ (ХРЯК, ТАПИР, ВОЛК) ---
-  function buildCharacterMesh(type) {
+  // Добавление глаз, хохолка, ноздрей и копыт по Box3 модели
+  const HAIR_COLORS = [0x6e4f35, 0x4a3220, 0x8a6946, 0x382618, 0x9c7a54];
+
+  function attachBoarDetails(group, type, hairColorHex) {
+    const b = boarBounds;
+    const w = b.maxX - b.minX;
+    const h = b.maxY - b.minY;
+    const d = b.maxZ - b.minZ;
+
+    // 1. Глаза (белые белки + тёмные зрачки)
+    const eyeWhiteMat = new THREE.MeshLambertMaterial({ color: 0xf2eee8 });
+    const pupilMat = new THREE.MeshLambertMaterial({ color: 0x1a1614 });
+    const eyeY = b.minY + h * 0.72;
+    const eyeZ = b.maxZ - d * 0.16;
+    const eyeXOffset = w * 0.22;
+
+    [-eyeXOffset, eyeXOffset].forEach(ex => {
+      const eyeGroup = new THREE.Group();
+      eyeGroup.position.set(ex, eyeY, eyeZ);
+
+      const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), eyeWhiteMat);
+      eyeGroup.add(sclera);
+
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), pupilMat);
+      pupil.position.set(0, 0.005, 0.052);
+      eyeGroup.add(pupil);
+
+      group.add(eyeGroup);
+    });
+
+    // 2. Причёска / хохолок на макушке (для честного хряка и маскировки)
+    if (type !== 'tapir') {
+      const hairMat = new THREE.MeshLambertMaterial({ color: hairColorHex || 0x5c4028 });
+      const hairGroup = new THREE.Group();
+      hairGroup.position.set(0, b.maxY - h * 0.03, b.maxZ - d * 0.25);
+
+      const tuft1 = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 6), hairMat);
+      tuft1.rotation.x = 0.35;
+      tuft1.position.set(0, 0.08, 0.03);
+      hairGroup.add(tuft1);
+
+      const tuft2 = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 6), hairMat);
+      tuft2.rotation.x = 0.15;
+      tuft2.rotation.z = 0.28;
+      tuft2.position.set(-0.07, 0.06, -0.03);
+      hairGroup.add(tuft2);
+
+      const tuft3 = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 6), hairMat);
+      tuft3.rotation.x = 0.15;
+      tuft3.rotation.z = -0.28;
+      tuft3.position.set(0.07, 0.06, -0.03);
+      hairGroup.add(tuft3);
+
+      group.add(hairGroup);
+    }
+
+    // 3. Ноздри на пятачке (для честного хряка — прямо на родном пятачке)
+    const nostrilMat = new THREE.MeshLambertMaterial({ color: 0x2b1815 });
+    if (type === 'boar') {
+      const nosY = b.minY + h * 0.58;
+      const nosZ = b.maxZ + 0.008;
+      [-0.065, 0.065].forEach(nx => {
+        const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), nostrilMat);
+        nostril.scale.set(0.85, 1.25, 0.45);
+        nostril.position.set(nx, nosY, nosZ);
+        group.add(nostril);
+      });
+    }
+
+    // 4. Тёмно-серые копытца внизу лап (4 копытца у земли)
+    const hoofMat = new THREE.MeshLambertMaterial({ color: 0x3b3835 });
+    const legX = w * 0.27;
+    const frontLegZ = b.maxZ - d * 0.28;
+    const backLegZ = b.minZ + d * 0.24;
+    [
+      [-legX, frontLegZ],
+      [legX, frontLegZ],
+      [-legX, backLegZ],
+      [legX, backLegZ]
+    ].forEach(([hx, hz]) => {
+      const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.11, 8), hoofMat);
+      hoof.position.set(hx, 0.055, hz);
+      group.add(hoof);
+    });
+  }
+
+  function buildCharacterMesh(type, hairColorHex = null) {
     const containerGroup = new THREE.Group();
     const modelClone = baseBoarTemplate.clone(true);
 
-    // Убеждаемся, что у каждого экземпляра свой материал (чтобы перекраска шпиона не меняла остальных)
     modelClone.traverse((child) => {
       if (child.isMesh) {
         if (type === 'boar') {
@@ -1064,13 +1434,15 @@
     containerGroup.add(modelClone);
     addBlobShadow(containerGroup, 1.35, 2.2);
 
-    // Определяем переднюю часть модели для крепления примет
-    const box = new THREE.Box3().setFromObject(modelClone);
-    const frontZ = box.max.z;
-    const headY = box.max.y * 0.62;
+    const chosenHair = hairColorHex || HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)];
+    attachBoarDetails(containerGroup, type, chosenHair);
+
+    const b = boarBounds;
+    const h = b.maxY - b.minY;
+    const frontZ = b.maxZ;
+    const headY = b.minY + h * 0.60;
 
     if (type === 'tapir') {
-      // Вытянутый тёмный хоботок-нос
       const trunkMat = new THREE.MeshLambertMaterial({
         color: 0x52453f,
         emissive: 0x1c1614,
@@ -1078,19 +1450,17 @@
       });
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.17, 0.58, 12), trunkMat);
       trunk.rotation.x = Math.PI / 2 + 0.28;
-      trunk.position.set(0, headY - 0.08, frontZ + 0.18);
+      trunk.position.set(0, headY - 0.06, frontZ + 0.18);
       containerGroup.add(trunk);
     } else if (type === 'wolf') {
-      // Острые тёмные уши
       const earMat = new THREE.MeshLambertMaterial({ color: 0x3b3b3b });
       [-0.24, 0.24].forEach((ex, idx) => {
         const ear = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.34, 5), earMat);
-        ear.position.set(ex, box.max.y + 0.08, frontZ - 0.45);
+        ear.position.set(ex, b.maxY + 0.06, frontZ - 0.42);
         ear.rotation.z = idx === 0 ? 0.18 : -0.18;
         containerGroup.add(ear);
       });
 
-      // Кривой розовый пятачок-маска на верёвке поверх морды
       const maskMat = new THREE.MeshLambertMaterial({
         color: 0xf0b2a3,
         emissive: 0x4a231a,
@@ -1098,11 +1468,17 @@
       });
       const fakeSnout = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.12, 12), maskMat);
       fakeSnout.rotation.x = Math.PI / 2;
-      fakeSnout.rotation.z = 0.25; // криво сидит
-      fakeSnout.position.set(0.03, headY - 0.04, frontZ + 0.04);
+      fakeSnout.rotation.z = 0.25;
+      fakeSnout.position.set(0.03, headY - 0.03, frontZ + 0.04);
       containerGroup.add(fakeSnout);
 
-      // Верёвка вокруг головы
+      const nostrilMat = new THREE.MeshLambertMaterial({ color: 0x2b1815 });
+      [-0.05, 0.07].forEach(nx => {
+        const nos = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), nostrilMat);
+        nos.position.set(nx, headY - 0.03, frontZ + 0.105);
+        containerGroup.add(nos);
+      });
+
       const ropeMat = new THREE.MeshLambertMaterial({ color: 0x8c7353 });
       const rope = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.022, 6, 18), ropeMat);
       rope.rotation.y = Math.PI / 2;
@@ -1113,7 +1489,166 @@
     return containerGroup;
   }
 
-  // --- ГЕНЕРАЦИЯ ДОСЬЕ КАНДИДАТОВ ---
+  // --- РЕЖИМЫ КАМЕРЫ: 'state' (ГОСУДАРСТВО СВЕРХУ ~50°) И 'gate' (КПП У ВОРОТ) ---
+  let viewMode = 'state'; // При запуске сразу смотрим сверху под углом ~50° на государство!
+  let stateCamTarget = new THREE.Vector3(0, 0, -9.5);
+  let stateCamDist = 18.5;
+  const STATE_CAM_PITCH = 50 * Math.PI / 180; // ~50 градусов к земле
+
+  let currentCamPos = new THREE.Vector3(0, Math.sin(STATE_CAM_PITCH) * stateCamDist, stateCamTarget.z + Math.cos(STATE_CAM_PITCH) * stateCamDist);
+  let currentCamLook = stateCamTarget.clone();
+  camera.position.copy(currentCamPos);
+  camera.lookAt(currentCamLook);
+
+  // --- ИНТЕРАКТИВНАЯ УСТАНОВКА ЗДАНИЙ ("ВЫБРАЛ — ПОСТАВИЛ") ---
+  let activeCategory = 'housing';
+  let placingItem = null; // { cfg, mesh, x, z, rot, valid }
+  const raycaster = new THREE.Raycaster();
+  const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+  function snapToGrid(val) {
+    return Math.round(val / GRID_STEP) * GRID_STEP;
+  }
+
+  function isPlacementValid(x, z, cfg) {
+    // Проверка границ внутри забора государства (с отступом от стен и дороги у ворот)
+    if (x < PLOT_MIN_X + 1.8 || x > PLOT_MAX_X - 1.8) return false;
+    if (z > PLOT_FRONT_Z - 2.2 || z < PLOT_BACK_Z + 1.8) return false;
+    // Не перекрывать проезд сразу за воротами
+    if (Math.abs(x) < 1.8 && z > -4.2) return false;
+
+    // Проверка пересечения с уже стоящими зданиями
+    for (const b of placedBuildingMeshes) {
+      const dist = Math.hypot(b.record.x - x, b.record.z - z);
+      if (dist < 2.6) return false;
+    }
+    return true;
+  }
+
+  function updateGhostPosition(x, z) {
+    if (!placingItem) return;
+    const sx = snapToGrid(x);
+    const sz = snapToGrid(z);
+    placingItem.x = sx;
+    placingItem.z = sz;
+    placingItem.mesh.position.set(sx, 0.02, sz);
+
+    const valid = isPlacementValid(sx, sz, placingItem.cfg) && state.coins >= placingItem.cfg.cost;
+    placingItem.valid = valid;
+
+    const mat = placingItem.mesh.userData.ghostMat;
+    if (valid) {
+      mat.color.setHex(0x55a84f);
+      mat.emissive.setHex(0x245920);
+      document.getElementById('place-status').textContent = 'Место свободно • Нажмите «Поставить»';
+      document.getElementById('btn-place-confirm').disabled = false;
+    } else {
+      mat.color.setHex(0xb83b32);
+      mat.emissive.setHex(0x591813);
+      document.getElementById('place-status').textContent = state.coins < placingItem.cfg.cost
+        ? 'Недостаточно монет в казне'
+        : 'Место занято или за границей участка';
+      document.getElementById('btn-place-confirm').disabled = true;
+    }
+  }
+
+  function startPlacing(cfg) {
+    cancelPlacing();
+    const ghostMesh = createBuildingMesh(cfg.id, true);
+    scene.add(ghostMesh);
+    gridHelper.visible = true;
+
+    placingItem = {
+      cfg,
+      mesh: ghostMesh,
+      x: snapToGrid(stateCamTarget.x),
+      z: snapToGrid(stateCamTarget.z),
+      rot: 0,
+      valid: false
+    };
+
+    document.getElementById('place-title').textContent = `${cfg.name} (${cfg.cost} монет)`;
+    document.getElementById('placement-bar').classList.remove('hidden');
+    updateGhostPosition(placingItem.x, placingItem.z);
+    renderCards();
+  }
+
+  function cancelPlacing() {
+    if (placingItem) {
+      scene.remove(placingItem.mesh);
+      placingItem = null;
+    }
+    gridHelper.visible = false;
+    document.getElementById('placement-bar').classList.add('hidden');
+    renderCards();
+  }
+
+  function confirmPlacing() {
+    if (!placingItem || !placingItem.valid) return;
+    const cfg = placingItem.cfg;
+    if (state.coins < cfg.cost) return;
+
+    state.coins -= cfg.cost;
+    const newRecord = {
+      id: cfg.id,
+      x: placingItem.x,
+      z: placingItem.z,
+      rot: placingItem.rot
+    };
+    state.placedBuildings.push(newRecord);
+    saveState();
+
+    spawnBuildingOnPlot(newRecord, true);
+    showToast(`Построено: ${cfg.name}!`, 'good');
+    cancelPlacing();
+    updateHUD();
+  }
+
+  document.getElementById('btn-place-rot').addEventListener('click', () => {
+    if (!placingItem) return;
+    placingItem.rot = (placingItem.rot + Math.PI / 2) % (Math.PI * 2);
+    placingItem.mesh.rotation.y = placingItem.rot;
+  });
+  document.getElementById('btn-place-confirm').addEventListener('click', confirmPlacing);
+  document.getElementById('btn-place-cancel').addEventListener('click', cancelPlacing);
+
+  // Отрисовка нижней панели карточек построек
+  function renderCards() {
+    const row = document.getElementById('cards-row');
+    row.innerHTML = '';
+    CATALOG.filter(c => c.cat === activeCategory).forEach(cfg => {
+      const card = document.createElement('div');
+      const isSelected = placingItem && placingItem.cfg.id === cfg.id;
+      const expensive = state.coins < cfg.cost;
+      card.className = 'b-card' + (isSelected ? ' selected' : '') + (expensive ? ' expensive' : '');
+      card.innerHTML = `
+        <div class="b-card-icon">${cfg.svg}</div>
+        <div class="b-card-title">${cfg.name}</div>
+        <div class="b-card-price">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" width="11" height="11">
+            <circle cx="12" cy="12" r="9"/>
+          </svg>
+          ${cfg.cost}
+        </div>
+      `;
+      card.addEventListener('click', () => {
+        if (isSelected) cancelPlacing();
+        else startPlacing(cfg);
+      });
+      row.appendChild(card);
+    });
+  }
+
+  document.querySelectorAll('.cat-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      activeCategory = tab.dataset.cat;
+      renderCards();
+    });
+  });
+
+  // --- ГЕНЕРАЦИЯ ДОСЬЕ И УПРАВЛЕНИЕ КПП ---
   const NAMES_BOAR = ['Игнат Пятаков', 'Кузьма Боровов', 'Степан Рылов', 'Трофим Хряков', 'Егор Желудёв', 'Фёдор Щетинин', 'Макар Свинопасов'];
   const NAMES_SUSPECT = ['Афанасий Лесной', 'Василий Серов', 'Григорий Носов', 'Прохор Длиннорылов', 'Демьян Темношкуров'];
   const ORIGINS = ['из Брянских дубрав', 'с хутора Ольхового', 'из слободы Кабаньей', 'с речки Грязищи', 'из уезда Дубового'];
@@ -1141,7 +1676,7 @@
     else type = 'wolf';
 
     const origin = pick(ORIGINS);
-    let name = type === 'boar' ? pick(NAMES_BOAR) : pick(NAMES_SUSPECT);
+    const name = type === 'boar' ? pick(NAMES_BOAR) : pick(NAMES_SUSPECT);
     let purposeHtml = '';
     let stampText = 'ПЕЧАТЬ УЕЗДА';
     let stampSuspect = false;
@@ -1150,7 +1685,7 @@
       purposeHtml = pick(PURPOSES_GOOD);
     } else {
       const c = pick(PURPOSES_CLUES);
-      if (state.buildings.tower) {
+      if (hasBuilding('tower')) {
         purposeHtml = c.text.replace(c.clue, `<span class="highlight-clue">${c.clue}</span>`);
         stampText = 'ПОДОЗРЕНИЕ';
         stampSuspect = true;
@@ -1160,28 +1695,37 @@
       }
     }
 
-    return { type, name, origin, purposeHtml, stampText, stampSuspect };
+    return {
+      type,
+      name,
+      origin,
+      purposeHtml,
+      stampText,
+      stampSuspect,
+      hairColor: pick(HAIR_COLORS)
+    };
   }
 
-  // --- УПРАВЛЕНИЕ КАНДИДАТОМ И СВАЙП-ОСМОТРОМ ---
-  let currentCandidate = null; // { mesh, data, state: 'entering'|'inspect'|'admitted'|'rejected', rotY }
-  const citizens = []; // хряки, гуляющие внутри государства
+  let currentCandidate = null;
+  const citizens = [];
 
   const dossierCard = document.getElementById('dossier-card');
   const btnAdmit = document.getElementById('btn-admit');
   const btnReject = document.getElementById('btn-reject');
 
-  function setButtonsEnabled(enabled) {
+  function setGateButtonsEnabled(enabled) {
     btnAdmit.disabled = !enabled;
     btnReject.disabled = !enabled;
   }
 
   function spawnNextCandidate() {
     if (!baseBoarTemplate) return;
+    if (currentCandidate) return;
+
     const data = generateCandidateData();
-    const mesh = buildCharacterMesh(data.type);
+    const mesh = buildCharacterMesh(data.type, data.hairColor);
     mesh.position.set(0, 0, 5.2);
-    mesh.rotation.y = Math.PI; // смотрит на игрока и ворота
+    mesh.rotation.y = Math.PI;
     scene.add(mesh);
 
     currentCandidate = {
@@ -1199,29 +1743,136 @@
     stampEl.className = 'dossier-stamp' + (data.stampSuspect ? ' suspect' : '');
 
     dossierCard.classList.add('hidden');
-    setButtonsEnabled(false);
+    setGateButtonsEnabled(false);
     barrierTargetAngle = 0;
   }
 
-  // Свайп влево-вправо для вращения кандидата у ворот
-  let isDragging = false;
-  let lastPointerX = 0;
+  // --- ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ ГОСУДАРСТВО / КПП ---
+  const btnModeState = document.getElementById('btn-mode-state');
+  const btnModeGate = document.getElementById('btn-mode-gate');
+  const buildDock = document.getElementById('build-dock');
+  const gateUi = document.getElementById('gate-ui');
+
+  function setViewMode(mode) {
+    viewMode = mode;
+    if (mode === 'state') {
+      btnModeState.classList.add('active');
+      btnModeGate.classList.remove('active');
+      buildDock.classList.remove('hidden');
+      gateUi.classList.add('hidden');
+      document.getElementById('view-hint-text').textContent = 'Панорама пальцем • Щипок для зума';
+      renderCards();
+    } else {
+      cancelPlacing();
+      btnModeGate.classList.add('active');
+      btnModeState.classList.remove('active');
+      buildDock.classList.add('hidden');
+      gateUi.classList.remove('hidden');
+      document.getElementById('view-hint-text').textContent = 'Свайп влево/вправо — осмотр кандидата';
+      if (!currentCandidate) spawnNextCandidate();
+    }
+  }
+
+  btnModeState.addEventListener('click', () => setViewMode('state'));
+  btnModeGate.addEventListener('click', () => setViewMode('gate'));
+
+  // --- СЕНСОРНОЕ УПРАВЛЕНИЕ: ПАНОРАМИРОВАНИЕ, ЩИПОК-ЗУМ, УСТАНОВКА ЗДАНИЙ И СВАЙП НА КПП ---
+  const activePointers = new Map();
+  let prevPinchDist = 0;
+  let pointerDownPos = { x: 0, y: 0 };
+  let movedDistance = 0;
+
+  function screenToGround(clientX, clientY) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+    raycaster.setFromCamera(ndc, camera);
+    const hit = new THREE.Vector3();
+    if (raycaster.ray.intersectPlane(groundPlane, hit)) {
+      return hit;
+    }
+    return null;
+  }
 
   renderer.domElement.addEventListener('pointerdown', (e) => {
-    isDragging = true;
-    lastPointerX = e.clientX;
-  });
-  window.addEventListener('pointermove', (e) => {
-    if (!isDragging || !currentCandidate || currentCandidate.phase !== 'inspect') return;
-    const dx = e.clientX - lastPointerX;
-    lastPointerX = e.clientX;
-    currentCandidate.rotY += dx * 0.015;
-  });
-  window.addEventListener('pointerup', () => {
-    isDragging = false;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    pointerDownPos = { x: e.clientX, y: e.clientY };
+    movedDistance = 0;
+
+    if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      prevPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    } else if (viewMode === 'state' && placingItem) {
+      const hit = screenToGround(e.clientX, e.clientY);
+      if (hit) updateGhostPosition(hit.x, hit.z);
+    }
   });
 
-  // --- УВЕДОМЛЕНИЯ И ОБНОВЛЕНИЕ ИНТЕРФЕЙСА ---
+  window.addEventListener('pointermove', (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    const prev = activePointers.get(e.pointerId);
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    movedDistance += Math.hypot(dx, dy);
+
+    if (viewMode === 'gate') {
+      if (activePointers.size === 1 && currentCandidate && currentCandidate.phase === 'inspect') {
+        currentCandidate.rotY += dx * 0.015;
+      }
+      return;
+    }
+
+    // Режим ГОСУДАРСТВО: щипок-зум двумя пальцами
+    if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (prevPinchDist > 0) {
+        const delta = prevPinchDist - dist;
+        stateCamDist = Math.min(27, Math.max(9.5, stateCamDist + delta * 0.035));
+      }
+      prevPinchDist = dist;
+      return;
+    }
+
+    // Один палец в режиме ГОСУДАРСТВО
+    if (activePointers.size === 1) {
+      if (placingItem) {
+        const hit = screenToGround(e.clientX, e.clientY);
+        if (hit) updateGhostPosition(hit.x, hit.z);
+      } else {
+        // Панорамирование камеры по территории государства
+        const panSpeed = stateCamDist * 0.0014;
+        stateCamTarget.x = Math.min(9, Math.max(-9, stateCamTarget.x - dx * panSpeed));
+        stateCamTarget.z = Math.min(-2, Math.max(-19, stateCamTarget.z - dy * panSpeed));
+      }
+    }
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (viewMode === 'state' && placingItem && movedDistance < 12 && activePointers.size === 1) {
+      const hit = screenToGround(e.clientX, e.clientY);
+      if (hit) {
+        updateGhostPosition(hit.x, hit.z);
+        if (placingItem.valid) {
+          confirmPlacing();
+        }
+      }
+    }
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) prevPinchDist = 0;
+  });
+
+  // Колёсико мыши для десктопного тестирования зума
+  renderer.domElement.addEventListener('wheel', (e) => {
+    if (viewMode !== 'state') return;
+    e.preventDefault();
+    stateCamDist = Math.min(27, Math.max(9.5, stateCamDist + e.deltaY * 0.01));
+  }, { passive: false });
+
+  // --- УВЕДОМЛЕНИЯ, HUD И ДЕЙСТВИЯ НА КПП ---
   function showToast(text, kind = '') {
     const box = document.getElementById('toast-box');
     const el = document.createElement('div');
@@ -1237,54 +1888,65 @@
     document.getElementById('ui-coins').textContent = state.coins;
     document.getElementById('ui-pop').textContent = `${state.population}/${getPopLimit()}`;
     document.getElementById('ui-day').textContent = state.day;
+    const qEl = document.getElementById('ui-queue');
+    qEl.textContent = state.queueCount;
+    qEl.style.display = state.queueCount > 0 ? 'inline-block' : 'none';
+    renderCards();
   }
 
   function advanceDayProgress() {
     state.checkedToday += 1;
-    if (state.checkedToday >= 5) {
+    state.queueCount = Math.max(0, state.queueCount - 1);
+    if (state.checkedToday >= 4) {
       state.checkedToday = 0;
       state.day += 1;
-      const passive = state.population * (state.buildings.barn ? 8 : 5);
+      state.queueCount = 3 + Math.min(3, Math.floor(state.day / 2));
+      const passive = state.population * (5 + countBuilding('barn') * 4);
       if (passive > 0) {
         state.coins += passive;
-        showToast(`Наступил День ${state.day}! Налог с жителей: +${passive} монет`, 'good');
+        showToast(`День ${state.day}! Налог с жителей: +${passive} монет`, 'good');
       } else {
-        showToast(`Наступил День ${state.day}!`, '');
+        showToast(`Наступил День ${state.day}! Новые переселенцы у ворот`, '');
       }
+    } else if (state.queueCount === 0) {
+      // Через пару секунд подходит новая группа переселенцев
+      setTimeout(() => {
+        state.queueCount = 2;
+        updateHUD();
+        showToast('К воротам КПП подошли новые кандидаты!', '');
+      }, 4500);
     }
     saveState();
     updateHUD();
   }
 
-  // --- ДЕЙСТВИЯ ИГРОКА: ВПУСТИТЬ / ВЫГНАТЬ ---
   btnAdmit.addEventListener('click', () => {
     if (!currentCandidate || currentCandidate.phase !== 'inspect') return;
 
     const isSpy = currentCandidate.data.type !== 'boar';
     if (!isSpy && state.population >= getPopLimit()) {
-      showToast('Нет мест! Постройте жилую избу в меню «Стройка».', 'bad');
+      showToast('Нет жилья! Постройте избу или землянку в Государстве.', 'bad');
       return;
     }
 
     currentCandidate.phase = 'admitted';
-    currentCandidate.rotY = Math.PI; // разворачивается спиной к камере, идёт в государство
-    barrierTargetAngle = -1.25; // поднимаем шлагбаум
+    currentCandidate.rotY = Math.PI;
+    barrierTargetAngle = -1.25;
     dossierCard.classList.add('hidden');
-    setButtonsEnabled(false);
+    setGateButtonsEnabled(false);
 
     if (!isSpy) {
-      const reward = 25 + (state.buildings.barn ? 10 : 0);
+      const reward = 25 + getAdmitBonus();
       state.coins += reward;
       state.population += 1;
-      showToast(`Честный хряк принят! +${reward} монет в казну`, 'good');
+      showToast(`Хряк принят в государство! +${reward} монет`, 'good');
       advanceDayProgress();
     } else {
-      // Шпион проник за ворота — тревога через 3 секунды
       const spyMesh = currentCandidate.mesh;
       const spyName = currentCandidate.data.name;
       advanceDayProgress();
       setTimeout(() => {
-        const loss = state.buildings.palisade ? 20 : 40;
+        const loss = hasBuilding('palisade') ? 20 : 40;
         state.coins = Math.max(0, state.coins - loss);
         saveState();
         updateHUD();
@@ -1305,96 +1967,39 @@
 
     const isSpy = currentCandidate.data.type !== 'boar';
     currentCandidate.phase = 'rejected';
-    currentCandidate.rotY = 0; // разворачивается обратно от ворот
+    currentCandidate.rotY = 0;
     dossierCard.classList.add('hidden');
-    setButtonsEnabled(false);
+    setGateButtonsEnabled(false);
 
     if (isSpy) {
       state.coins += 15;
-      showToast('Шпион разоблачён и изгнан! Премия +15 монет', 'good');
+      showToast('Шпион разоблачён и изгнан! +15 монет', 'good');
     } else {
       state.coins = Math.max(0, state.coins - 15);
-      showToast('Ошибка! Вы выгнали честного хряка. Штраф -15 монет', 'bad');
+      showToast('Вы выгнали честного хряка! Штраф -15 монет', 'bad');
     }
     advanceDayProgress();
   });
 
-  // --- МЕНЮ СТРОЙКИ ---
-  const buildModal = document.getElementById('build-modal');
-  const buildListEl = document.getElementById('build-list');
-
-  function renderBuildMenu() {
-    buildListEl.innerHTML = '';
-    BUILDINGS_CONFIG.forEach(cfg => {
-      const isBuilt = !!state.buildings[cfg.id];
-      const canAfford = state.coins >= cfg.cost;
-
-      const item = document.createElement('div');
-      item.className = 'build-item' + (isBuilt ? ' built' : '');
-
-      const info = document.createElement('div');
-      info.className = 'build-info';
-      info.innerHTML = `<h3>${cfg.name}</h3><p>${cfg.desc}</p>`;
-
-      const btn = document.createElement('button');
-      btn.className = 'btn-buy' + (isBuilt ? ' done' : '');
-      if (isBuilt) {
-        btn.textContent = 'ПОСТРОЕНО';
-        btn.disabled = true;
-      } else {
-        btn.disabled = !canAfford;
-        btn.innerHTML = `
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="13" height="13">
-            <circle cx="12" cy="12" r="9"/>
-            <path d="M12 7v10"/>
-          </svg>
-          ${cfg.cost}
-        `;
-        btn.addEventListener('click', () => {
-          if (state.coins < cfg.cost || state.buildings[cfg.id]) return;
-          state.coins -= cfg.cost;
-          state.buildings[cfg.id] = true;
-          saveState();
-          updateHUD();
-          placeBuilding(cfg.id, true);
-          renderBuildMenu();
-          showToast(`Построено: ${cfg.name}!`, 'good');
-        });
-      }
-
-      item.appendChild(info);
-      item.appendChild(btn);
-      buildListEl.appendChild(item);
-    });
-  }
-
-  document.getElementById('btn-open-build').addEventListener('click', () => {
-    renderBuildMenu();
-    buildModal.classList.add('open');
-  });
-  document.getElementById('btn-close-build').addEventListener('click', () => {
-    buildModal.classList.remove('open');
-  });
-
-  // Спавн уже живущих в государстве хряков при загрузке сохранения
+  // Спавн жителей, гуляющих внутри государства
   function spawnSavedCitizens() {
     if (!baseBoarTemplate) return;
     const count = Math.min(state.population, getPopLimit());
     for (let i = 0; i < count; i++) {
-      const m = buildCharacterMesh('boar');
-      m.position.set((Math.random() - 0.5) * 10, 0, -4 - Math.random() * 9);
+      const m = buildCharacterMesh('boar', HAIR_COLORS[i % HAIR_COLORS.length]);
+      m.position.set((Math.random() - 0.5) * 13, 0, -4 - Math.random() * 12);
       m.rotation.y = Math.random() * Math.PI * 2;
       scene.add(m);
       citizens.push({
         mesh: m,
-        tx: (Math.random() - 0.5) * 11,
-        tz: -3 - Math.random() * 11,
+        tx: (Math.random() - 0.5) * 14,
+        tz: -3 - Math.random() * 14,
         wait: Math.random() * 2
       });
     }
   }
 
-  // --- ЗАПУСК ЗАГРУЗКИ МОДЕЛИ И ЦИКЛА 60 FPS ---
+  // --- ЗАПУСК МОДЕЛИ И ЦИКЛА 60 FPS ---
   loader.load(
     './models/boar.glb',
     (gltf) => {
@@ -1404,7 +2009,6 @@
     },
     undefined,
     () => {
-      // Если ./models/boar.glb отсутствует рядом с index.html, используем резервный меш с тем же шейдером
       baseBoarTemplate = prepareBoarModel(createFallbackBoarModel());
       spawnSavedCitizens();
       spawnNextCandidate();
@@ -1420,17 +2024,36 @@
     const dt = Math.min(clock.getDelta(), 0.05);
     const time = clock.getElapsedTime();
 
-    // Плавное движение шлагбаума
+    // Плавный перелёт камеры между режимами ГОСУДАРСТВО (~50°) и КПП
+    let desiredPos, desiredLook;
+    if (viewMode === 'state') {
+      desiredLook = stateCamTarget;
+      desiredPos = new THREE.Vector3(
+        stateCamTarget.x,
+        Math.sin(STATE_CAM_PITCH) * stateCamDist,
+        stateCamTarget.z + Math.cos(STATE_CAM_PITCH) * stateCamDist
+      );
+    } else {
+      desiredPos = new THREE.Vector3(0, 2.35, 6.2);
+      desiredLook = new THREE.Vector3(0, 1.05, 0.5);
+    }
+    const camLerp = Math.min(1, dt * 6.5);
+    currentCamPos.lerp(desiredPos, camLerp);
+    currentCamLook.lerp(desiredLook, camLerp);
+    camera.position.copy(currentCamPos);
+    camera.lookAt(currentCamLook);
+
+    // Шлагбаум
     barrierPivot.rotation.z += (barrierTargetAngle - barrierPivot.rotation.z) * Math.min(1, dt * 8);
 
-    // Плавный подъём построенных зданий из земли
-    Object.values(builtMeshes).forEach(b => {
+    // Плавный рост построенных зданий
+    placedBuildingMeshes.forEach(b => {
       if (b.mesh.position.y < b.targetY) {
-        b.mesh.position.y = Math.min(b.targetY, b.mesh.position.y + dt * 3.8);
+        b.mesh.position.y = Math.min(b.targetY, b.mesh.position.y + dt * 4.0);
       }
     });
 
-    // Обновление частиц пыли при строительстве
+    // Частицы пыли
     for (let i = dustParticles.length - 1; i >= 0; i--) {
       const p = dustParticles[i];
       p.life -= dt * 1.1;
@@ -1441,11 +2064,11 @@
         p.mesh.position.x += p.vx * dt;
         p.mesh.position.y += p.vy * dt;
         p.mesh.position.z += p.vz * dt;
-        p.mesh.material.opacity = p.life * 0.7;
+        p.mesh.material.opacity = p.life * 0.72;
       }
     }
 
-    // Анимация текущего кандидата у КПП
+    // Кандидат у КПП
     if (currentCandidate) {
       const c = currentCandidate;
       if (c.phase === 'entering') {
@@ -1456,7 +2079,7 @@
           c.mesh.position.y = 0;
           c.phase = 'inspect';
           dossierCard.classList.remove('hidden');
-          setButtonsEnabled(true);
+          setGateButtonsEnabled(true);
         }
       } else if (c.phase === 'inspect') {
         c.mesh.rotation.y += (c.rotY - c.mesh.rotation.y) * Math.min(1, dt * 12);
@@ -1470,8 +2093,8 @@
           if (c.data.type === 'boar') {
             citizens.push({
               mesh: c.mesh,
-              tx: (Math.random() - 0.5) * 11,
-              tz: -4 - Math.random() * 10,
+              tx: (Math.random() - 0.5) * 14,
+              tz: -4 - Math.random() * 13,
               wait: 0.5
             });
           }
@@ -1491,7 +2114,7 @@
       }
     }
 
-    // Прогулка честных хряков по территории государства за воротами
+    // Прогулка хряков внутри территории государства
     citizens.forEach((cit, idx) => {
       if (cit.wait > 0) {
         cit.wait -= dt;
@@ -1501,16 +2124,15 @@
       const dz = cit.tz - cit.mesh.position.z;
       const dist = Math.hypot(dx, dz);
       if (dist < 0.35) {
-        cit.tx = (Math.random() - 0.5) * 12;
-        cit.tz = -3 - Math.random() * 11;
+        cit.tx = (Math.random() - 0.5) * 15;
+        cit.tz = -3 - Math.random() * 15;
         cit.wait = 1.2 + Math.random() * 2.5;
       } else {
         const speed = 1.05;
         cit.mesh.position.x += (dx / dist) * speed * dt;
         cit.mesh.position.z += (dz / dist) * speed * dt;
         cit.mesh.position.y = Math.abs(Math.sin(time * 8 + idx)) * 0.035;
-        const targetRot = Math.atan2(dx, dz);
-        cit.mesh.rotation.y = targetRot;
+        cit.mesh.rotation.y = Math.atan2(dx, dz);
       }
     });
 
